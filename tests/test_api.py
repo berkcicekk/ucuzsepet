@@ -116,3 +116,6 @@ def test_category_products_and_discount_fields():
 def test_category_unknown_rejected():
     assert c.post("/api/category", json={**LOC, "menu": "Silah", "depots": ["bim-P976"]}).status_code == 422
     assert c.post("/api/category", json={**LOC, "depots": ["bim-P976"]}).status_code == 422
+
+def test_healthz():
+    assert c.get("/healthz").json() == {"ok": True}

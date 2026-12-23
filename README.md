@@ -33,6 +33,19 @@ pip install pytest && pytest -q
   - HTTP üzerinden telefonda otomatik konum çalışmaz; konum panelinde **adres ara** (ör. "Kozlu Zonguldak") ile seç.
 - **Ana ekrana ekle:** Safari → Paylaş → Ana Ekrana Ekle (Android Chrome → Ana ekrana ekle). Uygulama tam ekran açılır. Çevrimdışı önbellek (service worker) sadece HTTPS veya localhost'ta devreye girer.
 
+## İnternete yayınlama
+
+**Render (Docker):** Render hesabında *New → Blueprint* ile bu repoyu seç; `render.yaml` servisi kurar. Adres `https://ucuzsepet-xxxx.onrender.com` olur. Ücretsiz planda servis bir süre kullanılmayınca uyur, ilk açılış yavaş olabilir.
+
+**Kendi sunucun:**
+
+```bash
+docker build -t ucuzsepet .
+docker run -d -p 8000:8000 --restart unless-stopped ucuzsepet
+```
+
+Önüne HTTPS veren bir reverse proxy koy (Caddy/Nginx) ve `FORWARDED_ALLOW_IPS` değerini proxy'nin IP'sine ayarla; aksi halde rate limit herkesi tek IP görür ya da sahte `X-Forwarded-For` ile atlatılabilir. Sağlık kontrolü: `GET /healthz`.
+
 ## Akış
 
 1. `POST /api/nearest` → upstream `POST /api/v2/nearest` `{latitude, longitude, distance}`: yarıçaptaki şubeler (`bim-P976`, `sok-6063` …).

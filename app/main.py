@@ -454,6 +454,11 @@ async def security_headers(request: Request, call_next):
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
+@app.get("/healthz")
+async def healthz():
+    return {"ok": True}  # platform sağlık kontrolü; upstream'e istek atmaz
+
+
 @app.get("/sw.js")
 async def service_worker():
     # Kök kapsamda servis edilmeli ki tüm sayfayı kontrol edebilsin.

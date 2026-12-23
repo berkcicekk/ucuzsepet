@@ -1,0 +1,13 @@
+# Render Blueprint: Dashboard > New > Blueprint > bu repoyu seç.
+services:
+  - type: web
+    name: ucuzsepet
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      # Render'ın kendi proxy'si önde olduğu için X-Forwarded-For'a güvenilir; doğrudan erişim yok.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: RATE_LIMIT_PER_MIN
+        value: "60"
