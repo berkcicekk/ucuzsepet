@@ -2,7 +2,16 @@
 
 Alışveriş listesindeki her ürün için yakındaki en ucuz marketi bulur. Veriler [marketfiyati.org.tr](https://marketfiyati.org.tr) API'sinden alınır.
 
-## Çalıştırma
+## Kurulum
+
+```bash
+git clone https://github.com/berkcicekk/ucuzsepet
+cd ucuzsepet
+```
+
+Windows'ta `baslat.bat` (sadece bu bilgisayar) veya `baslat-telefon.bat` (aynı Wi‑Fi'daki telefonlar) dosyasına çift tıkla. Güncellemek için: `git pull`.
+
+## Çalıştırma (elle)
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
