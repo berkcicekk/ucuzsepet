@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UcuzSepet">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="icon" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<title>UcuzSepet</title>
+<link rel="stylesheet" href="/static/style.css?v=10">
+</head>
+<body>
+<header class="top">
+  <div class="brand-col">
+    <div id="today" class="mono-sm"></div>
+    <div class="brand"><svg class="logo-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h3l3 13h13l3-10H10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="26.5" r="2" fill="currentColor"/><circle cx="22" cy="26.5" r="2" fill="currentColor"/><path d="M15 9c0-3 2-5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>ucuzsepet</div>
+  </div>
+  <button id="btnLoc" class="pill" type="button">Konum seç</button>
+</header>
+
+<main>
+  <!-- KEŞFET -->
+  <div data-tab="kesfet">
+    <button id="btnMenu" class="menu-card" type="button">
+      <span class="mc-ic">🗓️</span>
+      <span class="mc-tx"><b>Haftalık menü oluştur</b><small id="menuCardSub">Günleri seç, tarifleri biz dağıtalım</small></span>
+      <span class="mc-go">›</span>
+    </button>
+    <section>
+      <div class="sec-head"><h2>Bugün ne pişirsek?</h2><span class="mono-sm muted">tarif → sepet</span></div>
+      <div id="recipes" class="rcards" role="list"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>Hazır paketler</h2><button id="btnProfile" class="link" type="button">Profil</button></div>
+      <div id="pkgs" class="pkgs" role="list"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>Yakındaki fırsatlar</h2><span class="mono-sm muted">indirimdekiler</span></div>
+      <div id="deals" class="deals"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>Kategoriler</h2></div>
+      <div id="cats" class="cats"></div>
+    </section>
+  </div>
+
+  <!-- LİSTE -->
+  <div data-tab="liste" class="hidden">
+    <section>
+      <div class="sec-head">
+        <h2>Listem</h2>
+        <div class="sec-actions">
+          <button id="btnUncheck" class="link hidden" type="button">İşaretleri kaldır</button>
+          <button id="btnSavePkg" class="link" type="button">Paket yap</button>
+          <button id="btnClear" class="link danger" type="button">Temizle</button>
+        </div>
+      </div>
+      <p id="doneInfo" class="done-info" aria-live="polite"></p>
+      <form id="addForm" class="add">
+        <input id="newItem" list="sugg" maxlength="60" placeholder="Ürün ekle… (ör. lor peyniri)" autocomplete="off" enterkeyhint="done" aria-label="Ürün adı">
+        <datalist id="sugg"></datalist>
+        <button type="submit" aria-label="Ekle">+</button>
+      </form>
+      <div id="plan" class="chips hidden" aria-label="Planlanan tarifler"></div>
+      <ul id="list" class="list"></ul>
+      <p class="mono-sm muted hint">Markette aldıklarına dokunup işaretleyebilirsin</p>
+      <p id="empty" class="empty">Listen boş. Keşfet'ten bir tarif ya da paket seç, veya yukarıdan ürün ekle.</p>
+    </section>
+  </div>
+
+  <!-- SEPET (sonuç) -->
+  <div data-tab="sepet" class="hidden">
+    <section id="sepetEmpty" class="empty-state">
+      <div class="es-ic">🧺</div>
+      <h2>Henüz hesaplanmadı</h2>
+      <p class="muted">Listeni hazırla, "En ucuzu bul"a bas. Hangi ürünü hangi marketten alacağın burada görünecek.</p>
+      <button id="btnGoKesfet" class="btn-wide" type="button">Tariflere göz at</button>
+    </section>
+    <section id="resultsWrap" class="hidden">
+      <div class="sec-head"><h2>Sepetin</h2><button id="btnRecalc" class="link" type="button">Yeniden hesapla</button></div>
+      <div id="summary"></div>
+      <div class="sec-head"><h2>Ürün ürün</h2></div>
+      <div id="results"></div>
+    </section>
+  </div>
+  <p class="mono-sm muted foot">Yemek görselleri: Unsplash · Fiyatlar: marketfiyati.org.tr</p>
+</main>
+
+<div class="bottom">
+  <button id="btnFind" class="cta" type="button">En ucuzu bul</button>
+  <nav class="tabbar" aria-label="Bölümler">
+    <button type="button" data-go="kesfet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg><span>Keşfet</span></button>
+    <button type="button" data-go="liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Liste</span><i id="listCount" class="cnt-badge hidden"></i></button>
+    <button type="button" data-go="sepet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><span>Sepet</span></button>
+  </nav>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="locDlg" class="sheet" aria-labelledby="locTitle">
+  <form method="dialog">
+    <h3 id="locTitle">Konum</h3>
+    <p id="locNow" class="loc-now"></p>
+    <button id="btnGeo" class="btn-wide" type="button">📍 Şu anki konumumu kullan</button>
+    <p id="geoNote" class="muted small"></p>
+    <label class="addr">Adres ara
+      <input id="addrQ" type="search" maxlength="60" placeholder="Mahalle, ilçe ya da cadde (ör. Kozlu Zonguldak)" autocomplete="off" enterkeyhint="search">
+    </label>
+    <ul id="addrRes" class="addr-res" aria-live="polite"></ul>
+    <p class="label">Yarıçap</p>
+    <div id="radius" class="seg"></div>
+    <p class="label">Marketlerim</p>
+    <div id="chains" class="chips sel"></div>
+    <details class="manual">
+      <summary>Koordinatı elle gir</summary>
+      <div class="grid2">
+        <label>Enlem<input id="lat" type="number" step="any" inputmode="decimal" placeholder="41.45"></label>
+        <label>Boylam<input id="lng" type="number" step="any" inputmode="decimal" placeholder="31.76"></label>
+      </div>
+      <button id="btnManual" class="btn-wide" type="button">Bu koordinatı kullan</button>
+    </details>
+    <button class="cta" value="ok">Tamam</button>
+  </form>
+</dialog>
+
+<dialog id="pkgDlg" class="sheet">
+  <form method="dialog" id="pkgForm">
+    <h3>Listeyi paket olarak kaydet</h3>
+    <input id="pkgName" maxlength="30" placeholder="Paket adı (ör. Haftalık)" required>
+    <div class="row-btns">
+      <button class="btn-wide ghost" value="cancel" formnovalidate>Vazgeç</button>
+      <button class="btn-wide primary" value="save">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="onbDlg" class="onb-full" aria-labelledby="onbTitle">
+  <form method="dialog" id="onbForm">
+    <section class="onb-step" data-step="0">
+      <div class="pill-sm">Hoş geldin</div>
+      <h1 id="onbTitle" class="logo"><svg class="logo-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h3l3 13h13l3-10H10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="26.5" r="2" fill="currentColor"/><circle cx="22" cy="26.5" r="2" fill="currentColor"/><path d="M15 9c0-3 2-5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>ucuzsepet</h1>
+      <p class="onb-sub">Haftanın yemeklerini seç,<br>yakınındaki en ucuz marketi bir dakikada bul.</p>
+      <div id="onbShow" class="showcase" aria-hidden="true"></div>
+    </section>
+    <section class="onb-step" data-step="1">
+      <h2 class="onb-h">Kaç kişisiniz?</h2>
+      <p class="onb-sub">Paket ve tarif miktarlarını buna göre ayarlıyoruz.</p>
+      <div id="onbPeople" class="people"></div>
+    </section>
+    <section class="onb-step" data-step="2">
+      <h2 class="onb-h">Nasıl alışveriş yaparsın?</h2>
+      <p class="onb-sub">Sana uygun hazır listeleri öne çıkarırız.</p>
+      <div id="onbFreq" class="choices one"></div>
+    </section>
+    <section class="onb-step" data-step="3">
+      <h2 class="onb-h">Önceliğin ne?</h2>
+      <p class="onb-sub">Tarif önerilerini buna göre sıralarız.</p>
+      <div id="onbGoal" class="choices"></div>
+      <label class="budget-in"><span id="onbBudgetLbl">Haftalık bütçe (isteğe bağlı)</span>
+        <input id="onbBudget" type="number" inputmode="numeric" min="1" max="1000000" placeholder="₺ ör. 1500"></label>
+    </section>
+    <div class="onb-foot">
+      <div id="onbDots" class="dots" aria-hidden="true"></div>
+      <button type="button" id="onbNext" class="cta">Başla</button>
+      <div class="onb-links">
+        <button type="button" id="onbBack" class="plain">Geri</button>
+        <button id="onbSkip" class="plain" value="cancel" formnovalidate>Vazgeç</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="recipeDlg" class="sheet recipe" aria-labelledby="rcTitle">
+  <form method="dialog">
+    <button class="rc-back" value="cancel" formnovalidate aria-label="Kapat">‹</button>
+    <div id="rcHero" class="rc-hero"></div>
+    <div class="rc-card">
+      <h3 id="rcTitle" class="rc-title"></h3>
+      <div id="rcStats" class="rc-stats"></div>
+      <div class="serv">
+        <span class="label">Porsiyon</span>
+        <div class="step">
+          <button id="rcMinus" type="button" aria-label="Porsiyon azalt">−</button>
+          <span id="rcServ"></span>
+          <button id="rcPlus" type="button" aria-label="Porsiyon arttır">+</button>
+        </div>
+      </div>
+      <p class="label">Malzemeler</p>
+      <ul id="rcIngs" class="ings"></ul>
+      <p class="label">Yapılışı</p>
+      <ol id="rcSteps" class="steps"></ol>
+      <p id="rcCredit" class="muted credit"></p>
+      <button id="rcAdd" class="cta" value="add">Listeye ekle</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="catDlg" class="sheet tall" aria-labelledby="catTitle">
+  <form method="dialog">
+    <div class="sheet-h"><h3 id="catTitle">Kategori</h3><button class="x-btn" value="close" aria-label="Kapat">✕</button></div>
+    <div id="catSubs" class="chips sel scroll-x"></div>
+    <ul id="catList" class="plist"></ul>
+    <button id="catMore" type="button" class="btn-wide hidden">Daha fazla göster</button>
+  </form>
+</dialog>
+
+<dialog id="menuDlg" class="sheet tall" aria-labelledby="menuTitle">
+  <form method="dialog">
+    <div class="sheet-h"><h3 id="menuTitle">Haftalık menü</h3><button class="x-btn" value="close" aria-label="Kapat">✕</button></div>
+    <div id="menuDays" class="seg seg3"></div>
+    <div id="menuMeals" class="seg seg2"></div>
+    <ul id="menuRows" class="mrows"></ul>
+    <p id="menuInfo" class="muted small center"></p>
+    <div class="row-btns">
+      <button id="menuShuffle" type="button" class="btn-wide ghost">Karıştır</button>
+      <button id="menuAdd" class="btn-wide primary" value="add">Listeye ekle</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/app.js?v=10"></script>
+</body>
+</html>
