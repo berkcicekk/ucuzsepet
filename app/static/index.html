@@ -12,7 +12,7 @@
 <link rel="icon" href="/static/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <title>UcuzSepet</title>
-<link rel="stylesheet" href="/static/style.css?v=14">
+<link rel="stylesheet" href="/static/style.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -32,7 +32,8 @@
       <span class="mc-go">›</span>
     </button>
     <section>
-      <div class="sec-head"><h2>Bugün ne pişirsek?</h2><span class="mono-sm muted">tarif → sepet</span></div>
+      <div class="sec-head"><h2>Bugün ne pişirsek?</h2><span id="recipeCount" class="mono-sm muted"></span></div>
+      <div id="recipeChips" class="chips sel scroll-x deal-chips" aria-label="Tarif filtresi"></div>
       <div id="recipes" class="rcards" role="list"></div>
     </section>
     <section>
@@ -243,6 +244,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=14"></script>
+<script src="/static/app.js?v=15"></script>
 </body>
 </html>

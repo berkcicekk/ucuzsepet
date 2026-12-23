@@ -173,3 +173,17 @@ def test_pantry_skips_owned(page):
     expect(pg.locator("#list li")).to_have_count(0)
     expect(pg.locator("#pantryCount")).to_have_text("Evdekiler (3)")
     assert pg.errors == []
+
+
+def test_recipe_filters(page):
+    pg = page
+    onboard(pg, people="1", goal="Dengeli")
+    expect(pg.locator("#recipeCount")).to_have_text("29 tarif")
+    pg.click('#recipeChips button:has-text("Kahvaltı")')
+    expect(pg.locator("#recipes .rcard")).to_have_count(8)
+    pg.click('#recipeChips button:has-text("20 dk altı")')
+    for t in pg.locator("#recipes .rc-meta span:first-child").all_inner_texts():
+        assert int(t.split()[0]) <= 20
+    pg.click('#recipeChips button:has-text("Tümü")')
+    expect(pg.locator("#recipes .rcard")).to_have_count(29)
+    assert pg.errors == []

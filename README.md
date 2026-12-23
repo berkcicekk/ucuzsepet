@@ -20,11 +20,15 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 # http://127.0.0.1:8000
 ```
 
-Testler (upstream'e istek atmaz, HAR'dan alınmış örnek cevaplarla çalışır):
+Testler (upstream'e istek atmaz, HAR'dan alınmış örnek cevaplarla çalışır; mobil uçtan uca testler Playwright ile):
 
 ```bash
-pip install pytest && pytest -q
+pip install -r requirements-dev.txt
+python -m playwright install chromium
+pytest -q
 ```
+
+Her push'ta GitHub Actions aynı testleri çalıştırır.
 
 ## Telefonda kullanma
 
@@ -63,6 +67,10 @@ docker run -d -p 8000:8000 --restart unless-stopped ucuzsepet
 - **3 sekme:** Keşfet (tarifler, paketler) · Liste · Sepet (sonuç). Arama bitince Sepet'e geçer; son sonuç saklanır (1 hafta), uygulama kapanıp açılınca markette yeniden arama gerekmez.
 - **Adres arama:** konumu mahalle/ilçe yazarak seç (marketfiyati'nin harita servisi); GPS ile seçince mahalle/ilçe adı otomatik bulunur.
 - **Ürün seçimini hatırlama:** bir kalem için başka ürün seçersen (ör. belirli bir süt) sonraki aramalarda o ürün kullanılır.
+- **29 tarif** (8 kahvaltı, 21 akşam), filtre: kahvaltı / akşam / protein / ekonomik / 20 dk altı.
+- **Kiler (evdekiler):** evde olan malzemeler tarif, menü ve paketlerde listeye girmez; alınanlar tek dokunuşla kilere taşınır.
+- **Harcama geçmişi:** hesaplanan sepetler cihazda tutulur; son 6 ay grafiği ve tahmini tasarruf.
+- **Koyu tema:** telefon koyu moddaysa otomatik.
 - **Haftalık menü planlayıcı:** 3/5/7 gün, akşam veya kahvaltı+akşam; profile uygun ve ortak malzemeli tarifleri seçer (israf azalır), ↻ ile tek tarifi değiştir, tek dokunuşla malzemeleri listeye ekle.
 - **Yakındaki fırsatlar:** gıda kategorilerinde indirimsiz fiyatı bilinen ürünler, indirim oranına göre.
 - **Kategoriler:** marketfiyati kategori ağacıyla gez, ürünü doğrudan listeye ekle (o ürün hatırlanır).

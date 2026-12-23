@@ -63,6 +63,58 @@ const RECIPES = [
   { id: "tavuk-sote", diff: "Orta", emo: "🍲", name: "Tavuk sote", mins: 25, goals: ["protein", "dengeli"],
     ings: [["tavuk göğüs", 0.2, "150 g"], ["sivri biber", 0.2, "1-2 adet"], ["domates", 0.15, "1 adet"], ["soğan", 0.05, "½ adet"]],
     steps: ["Kuşbaşı tavuğu yüksek ateşte suyunu salıp çekene kadar pişir.", "Soğan ve biberi ekle, 3-4 dk sotele.", "Domatesi ekle, 5 dk daha pişir; tuz ve kekikle tatlandır."] },
+  // ---- #6: yeni tarifler (kendi yazdığımız, porsiyon başı paket oranları tahmini) ----
+  { id: "sucuklu-yumurta", meal: "k", diff: "Kolay", emo: "🍳", name: "Sucuklu yumurta", mins: 10, goals: ["kahvalti", "protein"],
+    ings: [["sucuk", 0.15, "4-5 dilim"], ["yumurta", 0.15, "2 adet"], ["tereyağı", 0.02, "1 çay kaşığı"]],
+    steps: ["Sucuğu dilimle, tavada kendi yağında 1-2 dk çevir.", "Yumurtaları üstüne kır.", "Akı pişince ocaktan al, sıcak servis et."] },
+  { id: "peynirli-tost", meal: "k", diff: "Kolay", emo: "🥪", name: "Kaşarlı tost", mins: 10, goals: ["kahvalti", "eko"],
+    ings: [["tost ekmeği", 0.1, "2 dilim"], ["kaşar peyniri", 0.12, "2-3 dilim"], ["tereyağı", 0.02, "1 çay kaşığı"]],
+    steps: ["Ekmeklerin arasına kaşarı yerleştir.", "Dışını hafifçe tereyağla.", "Tost makinesinde ya da tavada iki yüzü kızarana kadar pişir."] },
+  { id: "yogurt-kase", meal: "k", diff: "Kolay", emo: "🥣", name: "Meyveli yoğurt kasesi", mins: 5, goals: ["kahvalti", "protein"],
+    ings: [["yoğurt", 0.25, "1 kase"], ["muz", 0.15, "1 adet"], ["yulaf", 0.06, "3 yemek kaşığı"], ["bal", 0.05, "1 tatlı kaşığı"]],
+    steps: ["Yoğurdu kaseye al.", "Dilimlenmiş muz ve yulafı ekle.", "Üstüne bal gezdir."] },
+  { id: "patatesli-yumurta", meal: "k", diff: "Kolay", emo: "🥔", name: "Patatesli yumurta", mins: 20, goals: ["kahvalti", "eko"],
+    ings: [["patates", 0.15, "1-2 adet"], ["yumurta", 0.15, "2 adet"], ["ayçiçek yağı", 0.02, "1 yemek kaşığı"]],
+    steps: ["Patatesi küp doğra, yağda kapağı kapalı yumuşayana kadar pişir.", "Yumurtaları kırıp karıştır.", "Tuz ve karabiberle tatlandır."] },
+  { id: "fistik-tost", meal: "k", diff: "Kolay", emo: "🍌", name: "Fıstık ezmeli muzlu tost", mins: 5, goals: ["kahvalti", "protein"],
+    ings: [["ekmek", 0.1, "2 dilim"], ["fıstık ezmesi", 0.06, "2 yemek kaşığı"], ["muz", 0.15, "1 adet"]],
+    steps: ["Ekmeği kızart.", "Fıstık ezmesini sür.", "Üstüne muz dilimleri diz."] },
+  { id: "ezogelin", diff: "Kolay", emo: "🥣", name: "Ezogelin çorbası", mins: 35, goals: ["eko", "dengeli"],
+    ings: [["kırmızı mercimek", 0.04, "40 g"], ["bulgur", 0.02, "1 yemek kaşığı"], ["pirinç", 0.02, "1 yemek kaşığı"], ["soğan", 0.05, "½ adet"], ["domates salçası", 0.04, "1 tatlı kaşığı"]],
+    steps: ["Soğanı yağda kavur, salçayı ekle.", "Yıkanmış mercimek, bulgur ve pirinci ekle.", "3 su bardağı sıcak su ekleyip 25 dk pişir.", "Nane ve pul biberle servis et."] },
+  { id: "nohut", diff: "Orta", emo: "🫘", name: "Nohut yemeği", mins: 60, goals: ["eko", "protein"],
+    ings: [["nohut", 0.1, "100 g"], ["soğan", 0.05, "½ adet"], ["domates salçası", 0.05, "1 yemek kaşığı"]],
+    steps: ["Nohudu akşamdan ıslat, haşla.", "Soğanı kavur, salçayı ekle.", "Nohut ve sıcak su ekle, 20-25 dk pişir."] },
+  { id: "firin-tavuk", diff: "Kolay", emo: "🍗", name: "Fırında patatesli tavuk", mins: 50, goals: ["protein", "dengeli"],
+    ings: [["tavuk but", 0.3, "2 parça"], ["patates", 0.2, "2 adet"], ["ayçiçek yağı", 0.02, "1 yemek kaşığı"]],
+    steps: ["Patatesi iri doğra, tavukla tepsiye diz.", "Yağ, tuz, kekik ve pul biberle karıştır.", "200°C fırında 40-45 dk pişir."] },
+  { id: "kiymali-makarna", diff: "Kolay", emo: "🍝", name: "Kıymalı makarna", mins: 25, goals: ["protein"],
+    ings: [["makarna", 0.25, "125 g"], ["kıyma", 0.2, "100 g"], ["domates salçası", 0.04, "1 tatlı kaşığı"], ["soğan", 0.05, "½ adet"]],
+    steps: ["Makarnayı haşla.", "Soğanı ve kıymayı suyunu çekene kadar kavur.", "Salçayı ve biraz makarna suyunu ekle, makarnayla karıştır."] },
+  { id: "ispanakli-yumurta", diff: "Kolay", emo: "🥬", name: "Ispanaklı yumurta", mins: 15, goals: ["dengeli", "eko"],
+    ings: [["ıspanak", 0.25, "1 kase"], ["yumurta", 0.15, "2 adet"], ["soğan", 0.05, "½ adet"]],
+    steps: ["Soğanı kavur, doğranmış ıspanağı ekle.", "Ispanak sönünce yumurtaları kır.", "Kapağı kapalı 3-4 dk pişir."] },
+  { id: "mantarli-tavuk", diff: "Orta", emo: "🍄", name: "Kremalı mantarlı tavuk", mins: 25, goals: ["protein"],
+    ings: [["tavuk göğüs", 0.2, "150 g"], ["mantar", 0.3, "1 avuç"], ["krema", 0.25, "50 ml"]],
+    steps: ["Tavuğu şerit doğra, yüksek ateşte pişir.", "Mantarı ekle, suyunu çekene kadar sotele.", "Kremayı ekle, 2-3 dk kaynat."] },
+  { id: "mercimek-kofte", diff: "Orta", emo: "🥙", name: "Mercimek köftesi", mins: 40, goals: ["eko", "dengeli"],
+    ings: [["kırmızı mercimek", 0.05, "50 g"], ["bulgur", 0.04, "40 g"], ["soğan", 0.05, "½ adet"], ["domates salçası", 0.04, "1 tatlı kaşığı"], ["marul", 0.2, "birkaç yaprak"]],
+    steps: ["Mercimeği suyunu çekene kadar haşla, sıcakken bulguru ekleyip demlendir.", "Soğanı salçayla kavurup karışıma ekle.", "Yoğur, şekil ver; marul yapraklarıyla servis et."] },
+  { id: "taze-fasulye", diff: "Orta", emo: "🫛", name: "Zeytinyağlı taze fasulye", mins: 45, goals: ["dengeli"],
+    ings: [["taze fasulye", 0.25, "1 avuç"], ["domates", 0.15, "1 adet"], ["soğan", 0.05, "½ adet"], ["zeytinyağı", 0.03, "2 yemek kaşığı"]],
+    steps: ["Fasulyenin uçlarını kesip doğra.", "Soğanı zeytinyağında kavur, fasulye ve rendelenmiş domatesi ekle.", "Az su ekleyip kısık ateşte 30-35 dk pişir, ılık servis et."] },
+  { id: "ton-makarna", diff: "Kolay", emo: "🐟", name: "Ton balıklı makarna", mins: 15, goals: ["protein", "eko"],
+    ings: [["makarna", 0.25, "125 g"], ["ton balığı", 0.5, "1 kutu"], ["mısır konservesi", 0.2, "2 yemek kaşığı"]],
+    steps: ["Makarnayı haşla, süz.", "Süzülmüş ton ve mısırı ekle.", "Zeytinyağı, limon ve karabiberle karıştır."] },
+  { id: "tavuk-wrap", diff: "Kolay", emo: "🌯", name: "Tavuk dürüm", mins: 20, goals: ["protein", "dengeli"],
+    ings: [["lavaş", 0.2, "1 adet"], ["tavuk göğüs", 0.2, "150 g"], ["marul", 0.2, "birkaç yaprak"], ["yoğurt", 0.1, "2 yemek kaşığı"]],
+    steps: ["Tavuğu şerit doğrayıp baharatla pişir.", "Lavaşa yoğurt sür, marul ve tavuğu diz.", "Sıkıca sar, tavada iki yüzünü 1 dk ısıt."] },
+  { id: "kofte", diff: "Orta", emo: "🍖", name: "Izgara köfte", mins: 25, goals: ["protein"],
+    ings: [["kıyma", 0.25, "125 g"], ["soğan", 0.05, "½ adet"], ["ekmek", 0.05, "1 dilim içi"]],
+    steps: ["Rendelenmiş soğan, ıslatılmış ekmek içi ve baharatı kıymayla yoğur.", "Şekil verip 15 dk dinlendir.", "Izgara ya da tavada her yüzünü 4-5 dk pişir."] },
+  { id: "tavuk-corba", diff: "Kolay", emo: "🍲", name: "Tavuk suyu çorba", mins: 35, goals: ["dengeli", "eko"],
+    ings: [["tavuk göğüs", 0.12, "100 g"], ["şehriye", 0.05, "2 yemek kaşığı"], ["havuç", 0.05, "½ adet"]],
+    steps: ["Tavuğu haşla, didikle; suyunu sakla.", "Suya rendelenmiş havuç ve şehriyeyi ekle, 10 dk pişir.", "Tavuğu ekle, limonla servis et."] },
 ];
 // Görseller: Unsplash (ücretsiz lisans), images.unsplash.com'dan doğrudan yüklenir. [foto id, fotoğrafçı kullanıcı adı]
 const IMG = {
@@ -72,6 +124,15 @@ const IMG = {
   "ton-salata": ["1622756144420-6877b1b7476e", "groovelanddesigns"], "bulgur-pilavi": ["1630409351217-bc4fa6422075", "chefmariii"],
   "kuru-fasulye": ["1698917467449-08bcd1d9014b", "daama73"], "firin-patates": ["1633959639799-6d3f66e05710", "markuswinkler"],
   "peynirli-omlet": ["1510693206972-df098062cb71", "eaterscollective"], "tavuk-sote": ["1680084564511-450d22500ce3", "amajourney"],
+  "sucuklu-yumurta": ["1745817095847-625ab76756a1", "brettwharton"], "peynirli-tost": ["1528736235302-52922df5c122", "pixzolo"],
+  "yogurt-kase": ["1649118173382-dad295004282", "luciasuescun"], "patatesli-yumurta": ["1787761460248-672823a370dc", "mark_ez_estudio"],
+  "fistik-tost": ["1676976197406-15da02148ff1", "drunkenchimp"], ezogelin: ["1620791144170-8a443bf37a33", "grissphoto"],
+  nohut: ["1654199903998-e49181b41a95", "martinb26"], "firin-tavuk": ["1742455259385-654d727825f1", "chae_won_cw"],
+  "kiymali-makarna": ["1621996346565-e3dbc646d9a9", "bleiplays33"], "ispanakli-yumurta": ["1797284281874-5e7a0214c4b8", "monazme"],
+  "mantarli-tavuk": ["1788462612914-44793f2980f2", "gabrielonodegba"], "mercimek-kofte": ["1600802084641-ed4c8d984fb9", "janlandau"],
+  "taze-fasulye": ["1603431777007-61db54157a3b", "mitchel3uo"], "ton-makarna": ["1606325625602-2efd3bc49abd", "vitalso"],
+  "tavuk-wrap": ["1778168199427-4e839943d20f", "yosia39"], kofte: ["1779939855594-5fae616d0481", "bunly1998"],
+  "tavuk-corba": ["1612966948332-81d747414a8f", "rabbit_in_blue"],
   // malzemeler (arama kelimesiyle eşleşir)
   "tavuk göğüs": ["1682991136736-a2b44623eeba", "cristiang2023"], yumurta: ["1498654077810-12c21d4d6dc3", "foodiesfeed"],
   domates: ["1582284540020-8acbe03f4924", "enginakyurt"], "sivri biber": ["1613750406907-619c9c484fe3", "javier_balseiro"],
@@ -91,7 +152,11 @@ const IMG = {
   "kıyma": ["1612078894671-f11ba41d713e", "saltsup"], elma: ["1560806887-1e4cd0b6cbd6", "cenali"],
   "salatalık": ["1449300079323-02e209d9d3a6", "harshalhirve"], "fıstık ezmesi": ["1691480208637-6ed63aac6694", "personal_graphic"],
   "çay": ["1558160074-4d7d8bdf4256", "kimdonkey"], bal: ["1587049352851-8d4e89133924", "artrachen"],
-  "bisküvi": ["1558961363-fa8fdf82db35", "picoftasty"], "meyve suyu": ["1600271886742-f049cd451bba", "abhishek_hajare"],
+  "bisküvi": ["1558961363-fa8fdf82db35", "picoftasty"],
+  sucuk: ["1788025436737-dafc7550023f", "noa69"], "kaşar": ["1655662844300-e59c3d2e7587", "samuelepieretti"],
+  "ıspanak": ["1574316071802-0d684efa7bf5", "shutterspherecollective"], mantar: ["1543904856-8257e34283d9", "rifje"],
+  "taze fasulye": ["1567375698348-5d9d5ae99de0", "cys_escapes"], "lavaş": ["1693193433392-da83457dff20", "mklibrary"],
+  "tavuk but": ["1708782342351-74f02e9a16c4", "rimshaj123"], "tost ekmeği": ["1533782654613-826a072dd6f3", "rodolfomarques"], "meyve suyu": ["1600271886742-f049cd451bba", "abhishek_hajare"],
 };
 const PKG_IMG = { ogrenci: "yulaf-lapasi", protein: "tavuk göğüs", ekonomik: "kırmızı mercimek", dengeli: "ton-salata", kahvalti: "peynirli-omlet",
   "g-temel": "ekmek", "g-aksam": "tavuk-sote", "g-kahvalti": "menemen", "g-spor": "yoğurt", "g-atistirma": "çikolata" };
@@ -336,9 +401,16 @@ $("pkgDlg").addEventListener("close", () => {
 
 // ---------------------------------------------------------------- tarifler
 let openRecipe = null, recipeServings = 1;
+const RECIPE_FILTERS = [["all", "Tümü", () => true], ["k", "Kahvaltı", (r) => r.meal === "k"], ["a", "Akşam", (r) => r.meal !== "k"],
+  ["protein", "Protein", (r) => r.goals.includes("protein")], ["eko", "Ekonomik", (r) => r.goals.includes("eko")], ["hizli", "20 dk altı", (r) => r.mins <= 20]];
+let recipeFilter = "all";
 function renderRecipes() {
   const goal = state.profile?.goal;
-  const list = RECIPES.map((r) => ({ r, rec: !!goal && r.goals.includes(goal) })).sort((a, b) => b.rec - a.rec);
+  $("recipeChips").replaceChildren(...RECIPE_FILTERS.map(([k, label]) => el("button", { type: "button", class: k === recipeFilter ? "on" : "",
+    "aria-pressed": String(k === recipeFilter), onclick: () => { recipeFilter = k; renderRecipes(); $("recipes").scrollTo({ left: 0 }); } }, label)));
+  const test = RECIPE_FILTERS.find(([k]) => k === recipeFilter)[2];
+  const list = RECIPES.filter(test).map((r) => ({ r, rec: !!goal && r.goals.includes(goal) })).sort((a, b) => b.rec - a.rec);
+  $("recipeCount").textContent = `${list.length} tarif`;
   $("recipes").replaceChildren(...list.map(({ r, rec }) => el("article", { class: "rcard", role: "listitem", tabindex: "0",
       "aria-label": r.name, onclick: () => showRecipe(r), onkeydown: (e) => { if (e.key === "Enter") showRecipe(r); } },
     el("div", { class: "rc-img" }, photo(r.id, { w: 560, h: 420, fallback: r.emo, alt: r.name }), rec ? el("span", { class: "tag" }, "★ Sana uygun") : null),
