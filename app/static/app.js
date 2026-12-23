@@ -961,32 +961,50 @@ async function loadCategory(more = false) {
 $("catMore").addEventListener("click", () => { catSel.page++; loadCategory(true); });
 
 // ---------------------------------------------------------------- fırsatlar (yakındaki indirimler)
+const DEAL_MENUS = [...FOOD_MENUS, "İçecek", "Atıştırmalık ve Tatlı"];
+const SHORT = { "Meyve ve Sebze": "Meyve-sebze", "Et, Tavuk ve Balık": "Et-tavuk", "Süt Ürünleri ve Kahvaltılık": "Süt-kahvaltı",
+  "Temel Gıda": "Temel gıda", "İçecek": "İçecek", "Atıştırmalık ve Tatlı": "Atıştırmalık" };
+let dealMenu = null, dealSeq = 0;
+function renderDealChips() {
+  $("dealChips").replaceChildren(...[null, ...DEAL_MENUS].map((m) => el("button", { type: "button", class: m === dealMenu ? "on" : "",
+    onclick: () => { dealMenu = m; renderDealChips(); loadDeals(); } }, m ? SHORT[m] : "Tümü")));
+}
+// Listedeki bir kalemle eşleşiyor mu? (hatırlanan ürün id'si ya da başlıkta kalemin tüm kelimeleri)
+function matchesList(p) {
+  const t = norm(p.title || "");
+  return state.items.some((i) => state.picks[i.name] === p.id || i.name.split(" ").every((w) => w.length > 1 && t.includes(w)));
+}
 async function loadDeals() {
-  const box = $("deals");
+  const box = $("deals"), my = ++dealSeq;
+  renderDealChips();
   const got = await getDepots({ quiet: true }).catch(() => null);
   if (!got) { box.replaceChildren(el("p", { class: "muted small deals-empty" }, "Konum seçince yakınındaki indirimler burada görünür.")); return; }
   box.replaceChildren(el("p", { class: "muted small deals-empty" }, "İndirimler aranıyor…"));
   const ids = got.depots.map((d) => d.id), seen = new Set(), deals = [];
-  await pool(FOOD_MENUS.map((menu) => async () => {
+  // Tümü: gıda kategorilerinin ilk 2 sayfası; tek kategori: ilk 3 sayfa. Upstream'i yormamak için eşzamanlılık 2, sonuçlar backend'de önbellekli.
+  const jobs = (dealMenu ? [0, 1, 2].map((pg) => [dealMenu, pg]) : FOOD_MENUS.flatMap((m) => [[m, 0], [m, 1]]));
+  await pool(jobs.map(([menu, page]) => async () => {
     try {
-      const d = await api("/api/category", { ...got.loc, depots: ids, menu, page: 0 });
+      const d = await api("/api/category", { ...got.loc, depots: ids, menu, page });
       for (const p of d.products) {
-        // Ürünün en büyük indirimli teklifi (indirimsiz fiyatı bilinenler)
         const o = p.offers.filter((x) => x.was).sort((a, b) => (1 - a.price / a.was) - (1 - b.price / b.was)).pop();
-        if (o && !seen.has(p.id)) { seen.add(p.id); deals.push({ p, o, pct: 1 - o.price / o.was }); }
+        if (o && !seen.has(p.id)) { seen.add(p.id); deals.push({ p, o, pct: 1 - o.price / o.was, mine: matchesList(p) }); }
       }
-    } catch { /* bir kategori düşerse diğerleri gösterilir */ }
+    } catch { /* bir sayfa düşerse diğerleri gösterilir */ }
   }), 2);
-  deals.sort((a, b) => b.pct - a.pct);
-  box.replaceChildren(...(deals.length ? deals.slice(0, 20).map(({ p, o }) => {
+  if (my !== dealSeq) return; // kullanıcı bu arada başka kategori seçti
+  deals.sort((a, b) => b.mine - a.mine || b.pct - a.pct); // listendekiler önce, sonra indirim oranı
+  const mineN = deals.filter((d) => d.mine).length;
+  $("dealNote").textContent = deals.length ? `${deals.length} indirim${mineN ? ` · ${mineN} tanesi listende` : ""}` : "";
+  box.replaceChildren(...(deals.length ? deals.slice(0, 30).map(({ p, o, mine }) => {
     const pct = Math.round((1 - o.price / o.was) * 100);
-    return el("article", { class: "deal-card" },
-      el("div", { class: "dc-img" }, prodImg(p), el("span", { class: "pct" }, `-%${pct}`)),
+    return el("article", { class: "deal-card" + (mine ? " mine" : "") },
+      el("div", { class: "dc-img" }, prodImg(p), el("span", { class: "pct" }, `-%${pct}`), mine ? el("span", { class: "mine-tag" }, "Listende") : null),
       el("div", { class: "dc-t" }, p.title || ""),
       el("div", { class: "dc-p" }, el("b", {}, tl(o.price)), el("s", {}, tl(o.was))),
       el("div", { class: "dc-f" }, badge(o.market),
         el("button", { type: "button", class: "add-btn", "aria-label": `${p.title} listeye ekle`, onclick: () => addProduct(p) }, "+")));
-  }) : [el("p", { class: "muted small deals-empty" }, "Şu an yakınında indirimde ürün bulunamadı.")]));
+  }) : [el("p", { class: "muted small deals-empty" }, "Şu an bu kategoride yakınında indirim bulunamadı.")]));
 }
 
 // ---------------------------------------------------------------- haftalık menü planlayıcı (Mealime/ShopIt fikri)

@@ -125,6 +125,15 @@ def test_menu_categories_deals(page):
 
     pg.wait_for_selector(".deal-card", timeout=15000)
     assert pg.locator(".deal-card .pct").count() > 0
+    # Kategori filtresi
+    pg.click('#dealChips button:has-text("Meyve-sebze")')
+    expect(pg.locator('#dealChips button.on')).to_have_text("Meyve-sebze")
+    expect(pg.locator(".deal-card").first).to_be_visible()
+    # Listedeki ürün indirimdeyse öne çıkar
+    pg.locator(".deal-card .add-btn").first.click()
+    pg.click('#dealChips button:has-text("Tümü")')
+    expect(pg.locator(".deal-card.mine").first).to_be_visible()
+    expect(pg.locator("#dealNote")).to_contain_text("listende")
 
     pg.click('.cat:has-text("Meyve ve Sebze")')
     pg.wait_for_selector("#catList .prow", timeout=15000)
