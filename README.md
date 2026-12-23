@@ -39,6 +39,16 @@ Her push'ta GitHub Actions aynı testleri çalıştırır.
 
 ## İnternete yayınlama
 
+**Web sürümü (GitHub Pages, sunucusuz):** https://berkcicekk.github.io/ucuzsepet/
+
+`main`'e her push'ta `.github/workflows/pages.yml` çalışır, `scripts/build_pages.py` ile statik sürümü üretip yayınlar. Bu sürümde istekler tarayıcıdan doğrudan marketfiyati API'sine gider (`app/static/direct.js`). `app/main.py`'deki doğrulama, şube filtresi ve önbellek mantığının aynısı burada tarayıcıda çalışır; CSP bir `<meta>` etiketiyle uygulanır. Yerelde denemek için:
+
+```bash
+python scripts/build_pages.py dist && python -m http.server 8080 -d dist
+```
+
+Not: Sunucusuz sürümde sunucu tarafı rate limit ve ortak önbellek yoktur. Önbellek her kullanıcının kendi tarayıcısındadır, upstream'e aynı anda en fazla 4 istek gider. marketfiyati API'si CORS'u kapatırsa aşağıdaki sunuculu kuruluma geçilir.
+
 **Render (Docker):** Render hesabında *New → Blueprint* ile bu repoyu seç; `render.yaml` servisi kurar. Adres `https://ucuzsepet-xxxx.onrender.com` olur. Ücretsiz planda servis bir süre kullanılmayınca uyur, ilk açılış yavaş olabilir.
 
 **Kendi sunucun:**

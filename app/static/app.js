@@ -272,7 +272,11 @@ function undoable(msg, mutate) {
   toast(msg, 5000, { label: "Geri al", fn: () => { Object.assign(state, JSON.parse(snap)); save(); renderList(); } });
 }
 
+// GitHub Pages sürümünde (sunucu yok) index.html'de <meta name="us-mode" content="direct"> bulunur;
+// o zaman istekler direct.js üzerinden doğrudan marketfiyati API'sine gider.
+const DIRECT = document.querySelector('meta[name="us-mode"]')?.content === "direct" && typeof window.UcuzSepetDirect === "function";
 async function api(path, body) {
+  if (DIRECT) return window.UcuzSepetDirect(path, body);
   let r;
   try {
     r = body === undefined ? await fetch(path) : await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -1195,7 +1199,7 @@ $("btnRecalc").addEventListener("click", findCheapest);
 // ---------------------------------------------------------------- init
 $("today").textContent = new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "2-digit", month: "long" });
 // Ana ekrana eklenebilir uygulama: service worker sadece güvenli bağlamda (HTTPS veya localhost) çalışır.
-if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
 loadResults();
 renderPkgs(); renderRecipes(); renderList(); renderLocPill();
 if (lastResults) renderResults();
