@@ -162,6 +162,7 @@ function loadState() {
       picks: s.picks && typeof s.picks === "object" ? Object.fromEntries(Object.entries(s.picks).filter(([k, v]) => typeof v === "string" && v.length <= 16).slice(-200)) : {},
       history: Array.isArray(s.history) ? s.history.filter((x) => typeof x === "string" && x.length <= 60).slice(-60) : [], // öneri listesi için
       tab: ["kesfet", "liste", "sepet"].includes(s.tab) ? s.tab : "kesfet",
+      pantry: Array.isArray(s.pantry) ? s.pantry.filter((x) => typeof x === "string" && x.length <= 60).slice(0, 80) : [],
       menu: s.menu && Array.isArray(s.menu.rows) && s.menu.rows.every((r) => RECIPES.some((x) => x.id === r.id)) ? s.menu : null,
     };
   } catch { return def; } // bozuk localStorage uygulamayı kırmasın
@@ -260,6 +261,7 @@ function renderList() {
   $("listCount").classList.toggle("hidden", !n);
   $("doneInfo").textContent = done ? `${done}/${n} alındı` : "";
   $("btnUncheck").classList.toggle("hidden", !done);
+  $("btnToPantry").classList.toggle("hidden", !done);
   renderSuggestions();
 }
 // Ekleme kutusu için öneriler: bilinen malzemeler + paket/tarif kalemleri + daha önce eklenenler.
@@ -303,11 +305,20 @@ function renderPkgs() {
     .sort((x, y) => y.rec - x.rec);
   for (const { p, rec } of list) box.append(card(p, { rec }));
 }
+// Kiler: evde olan malzeme. Eşleşme: aynı isim ya da aynı görsel anahtarı ("yağ" ↔ "ayçiçek yağı").
+function inPantry(name) {
+  const n = norm(name), k = ingKey(n);
+  return state.pantry.some((p) => p === n || (k && ingKey(p) === k));
+}
+const skippedNote = (sk) => (sk.length ? ` · ${sk.length} malzeme evde var` : "");
 function applyPkg(p, custom) {
-  let n = 0;
-  // Kayıtlı paketler olduğu gibi eklenir; hazır paketler kişi sayısına göre ölçeklenir.
-  for (const [name, q] of p.items) if (addItem(name, custom ? q : scaleQty(q))) n++;
-  save(); renderList(); toast(`${p.name}: ${n} ürün eklendi`, 4000, { label: "Listeyi gör", fn: () => setTab("liste") });
+  let n = 0; const sk = [];
+  // Kayıtlı paketler olduğu gibi eklenir; hazır paketler kişi sayısına göre ölçeklenir. Kilerdekiler atlanır.
+  for (const [name, q] of p.items) {
+    if (inPantry(name)) { sk.push(name); continue; }
+    if (addItem(name, custom ? q : scaleQty(q))) n++;
+  }
+  save(); renderList(); toast(`${p.name}: ${n} ürün eklendi${skippedNote(sk)}`, 4000, { label: "Listeyi gör", fn: () => setTab("liste") });
 }
 $("btnSavePkg").addEventListener("click", () => {
   if (!state.items.length) return toast("Önce listeye ürün ekle.");
@@ -347,7 +358,8 @@ function renderRecipeDlg() {
     .map(([k, v]) => el("div", {}, el("span", {}, k), el("b", {}, v))));
   $("rcServ").textContent = recipeServings;
   $("rcIngs").replaceChildren(...r.ings.map(([name, , txt]) => el("li", {},
-    el("div", { class: "ing-ph" }, photo(ingKey(name), { w: 160, h: 160, fallback: name[0].toLocaleUpperCase("tr-TR") })),
+    el("div", { class: "ing-ph" + (inPantry(name) ? " home" : "") }, photo(ingKey(name), { w: 160, h: 160, fallback: name[0].toLocaleUpperCase("tr-TR") }),
+      inPantry(name) ? el("span", { class: "home-tag" }, "evde") : null),
     el("span", { class: "ing-n" }, name), el("span", { class: "ing-q" }, `${txt} × ${recipeServings}`))));
   $("rcSteps").replaceChildren(...r.steps.map((t) => el("li", {}, t)));
   $("rcAdd").textContent = `Ekle · ${recipeServings} porsiyon`;
@@ -356,17 +368,19 @@ $("rcMinus").addEventListener("click", () => { recipeServings = Math.max(1, reci
 $("rcPlus").addEventListener("click", () => { recipeServings = Math.min(12, recipeServings + 1); renderRecipeDlg(); });
 // Tarifin malzemelerini listeye ekler; ortak malzemeler addItem ile birleşir (2 tarifte domates varsa tek satır).
 function addRecipeToList(r, servings) {
-  const added = {};
+  const added = {}, skipped = [];
   for (const [name, rate] of r.ings) {
+    if (inPantry(name)) { skipped.push(name); continue; } // evde var, alma
     const q = Math.min(99, Math.max(1, Math.round(rate * servings)));
     if (addItem(name, q)) added[norm(name)] = (added[norm(name)] || 0) + q;
   }
   state.plan.push({ id: r.id, servings, added });
+  return skipped;
 }
 $("recipeDlg").addEventListener("close", () => {
   if ($("recipeDlg").returnValue !== "add" || !openRecipe) return;
-  addRecipeToList(openRecipe, recipeServings);
-  save(); renderList(); toast(`${openRecipe.name} listeye eklendi`, 4000, { label: "Listeyi gör", fn: () => setTab("liste") });
+  const sk = addRecipeToList(openRecipe, recipeServings);
+  save(); renderList(); toast(`${openRecipe.name} listeye eklendi${skippedNote(sk)}`, 4000, { label: "Listeyi gör", fn: () => setTab("liste") });
 });
 function removePlan(idx) {
   // Tarifi çıkarınca, o tarifin eklediği miktarlar listeden geri düşülür.
@@ -976,7 +990,8 @@ function renderMenu() {
       el("button", { type: "button", class: "swap", "aria-label": `${r.name} yerine başka tarif`, onclick: swap }, "↻"));
   }));
   const uniq = new Set(md.rows.flatMap((row) => RECIPES.find((x) => x.id === row.id).ings.map(([n]) => n)));
-  $("menuInfo").textContent = `${md.rows.length} öğün · ${ppl} kişi · ${uniq.size} farklı malzeme`;
+  const buy = [...uniq].filter((n) => !inPantry(n)).length;
+  $("menuInfo").textContent = `${md.rows.length} öğün · ${ppl} kişi · ${buy} malzeme alınacak${uniq.size > buy ? ` (${uniq.size - buy} evde)` : ""}`;
 }
 $("btnMenu").addEventListener("click", openMenu);
 $("menuShuffle").addEventListener("click", () => { menuDraft.rows = planMenu(menuDraft.days, menuDraft.breakfast); renderMenu(); });
@@ -987,14 +1002,42 @@ $("menuDlg").addEventListener("close", () => {
   // Aynı tarif birden çok gün varsa porsiyonları birleştir (tek seferde eklenir)
   const counts = {};
   for (const row of menuDraft.rows) counts[row.id] = (counts[row.id] || 0) + ppl;
-  for (const [id, servings] of Object.entries(counts)) addRecipeToList(RECIPES.find((r) => r.id === id), servings);
+  const sk = new Set();
+  for (const [id, servings] of Object.entries(counts)) addRecipeToList(RECIPES.find((r) => r.id === id), servings).forEach((x) => sk.add(x));
   save(); renderList(); renderMenuCard();
-  toast(`Menü listeye eklendi (${menuDraft.rows.length} öğün)`, 4000, { label: "Listeyi gör", fn: () => setTab("liste") });
+  toast(`Menü listeye eklendi (${menuDraft.rows.length} öğün)${skippedNote([...sk])}`, 4000, { label: "Listeyi gör", fn: () => setTab("liste") });
 });
 function renderMenuCard() {
   const m = state.menu;
   $("menuCardSub").textContent = m ? `${m.rows.length} öğünlük planın hazır · düzenle` : "Günleri seç, tarifleri biz dağıtalım";
 }
+
+// ---------------------------------------------------------------- kiler (#8)
+const STAPLES = ["ayçiçek yağı", "zeytinyağı", "domates salçası", "pirinç", "makarna", "bulgur", "kırmızı mercimek", "soğan", "tereyağı", "yumurta", "süt", "çay", "bal"];
+function renderPantry() {
+  $("pantryCount").textContent = state.pantry.length ? `Evdekiler (${state.pantry.length})` : "Evdekiler";
+  if (!$("pantryDlg").open) return;
+  $("pantryList").replaceChildren(...(state.pantry.length ? state.pantry.map((n) => el("span", { class: "chip" },
+    el("span", { class: "chip-ph" }, photo(ingKey(n), { w: 80, h: 80, fallback: n[0].toLocaleUpperCase("tr-TR") })), n,
+    el("button", { type: "button", "aria-label": `${n} kilerden çıkar`, onclick: () => { state.pantry = state.pantry.filter((x) => x !== n); save(); renderPantry(); } }, "✕")))
+    : [el("p", { class: "muted small" }, "Henüz bir şey yok. Evde olanları ekle; tarif ve menü eklerken listeye girmezler.")]));
+  $("pantryStaples").replaceChildren(...STAPLES.filter((n) => !state.pantry.includes(n)).map((n) =>
+    el("button", { type: "button", onclick: () => addPantry(n) }, "+ " + n)));
+}
+function addPantry(name) {
+  const n = norm(name);
+  if (n.length < 2 || state.pantry.includes(n)) return;
+  state.pantry = [...state.pantry, n].slice(0, 80); save(); renderPantry();
+}
+$("btnPantry").addEventListener("click", () => { $("pantryDlg").showModal(); renderPantry(); });
+$("pantryForm").addEventListener("submit", (e) => { e.preventDefault(); addPantry($("pantryIn").value); $("pantryIn").value = ""; });
+// Listedeki işaretli ("aldım") ürünleri kilere taşı: alışveriş bitince evde olanlar güncellenir.
+$("btnToPantry").addEventListener("click", () => {
+  const done = state.items.filter((i) => i.done);
+  if (!done.length) return toast("Önce aldıklarını işaretle.");
+  done.forEach((i) => addPantry(i.name));
+  undoable(`${done.length} ürün kilere taşındı`, () => { state.items = state.items.filter((i) => !i.done); });
+});
 
 // ---------------------------------------------------------------- sekmeler
 function setTab(t) {
@@ -1018,6 +1061,6 @@ loadResults();
 renderPkgs(); renderRecipes(); renderList(); renderLocPill();
 if (lastResults) renderResults();
 setTab(state.tab);
-renderMenuCard(); renderCategories(); loadDeals();
+renderMenuCard(); renderCategories(); loadDeals(); renderPantry();
 if (state.lat !== "" && !state.locName) reverseName();
 if (!state.profile) openOnb();

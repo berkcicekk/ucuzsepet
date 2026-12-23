@@ -12,7 +12,7 @@
 <link rel="icon" href="/static/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <title>UcuzSepet</title>
-<link rel="stylesheet" href="/static/style.css?v=11">
+<link rel="stylesheet" href="/static/style.css?v=12">
 </head>
 <body>
 <header class="top">
@@ -55,6 +55,7 @@
       <div class="sec-head">
         <h2>Listem</h2>
         <div class="sec-actions">
+          <button id="btnPantry" class="link" type="button"><span id="pantryCount">Evdekiler</span></button>
           <button id="btnUncheck" class="link hidden" type="button">İşaretleri kaldır</button>
           <button id="btnSavePkg" class="link" type="button">Paket yap</button>
           <button id="btnClear" class="link danger" type="button">Temizle</button>
@@ -69,6 +70,7 @@
       <div id="plan" class="chips hidden" aria-label="Planlanan tarifler"></div>
       <ul id="list" class="list"></ul>
       <p class="mono-sm muted hint">Markette aldıklarına dokunup işaretleyebilirsin</p>
+      <button id="btnToPantry" class="btn-wide hidden to-pantry" type="button">Alınanları kilere taşı</button>
       <p id="empty" class="empty">Listen boş. Keşfet'ten bir tarif ya da paket seç, veya yukarıdan ürün ekle.</p>
     </section>
   </div>
@@ -209,6 +211,19 @@
   </form>
 </dialog>
 
+<dialog id="pantryDlg" class="sheet" aria-labelledby="pantryTitle">
+  <form method="dialog">
+    <div class="sheet-h"><h3 id="pantryTitle">Evdekiler (kiler)</h3><button class="x-btn" value="close" aria-label="Kapat">✕</button></div>
+    <p class="muted small">Tarif, menü ve paket eklerken bunlar listeye girmez. Elle eklediğin ürünler etkilenmez.</p>
+    <div id="pantryList" class="chips"></div>
+  </form>
+  <form id="pantryForm" class="add pantry-add">
+    <input id="pantryIn" list="sugg" maxlength="60" placeholder="Evde olan bir şey ekle…" autocomplete="off" aria-label="Kilere ekle">
+    <button type="submit" aria-label="Ekle">+</button>
+  </form>
+  <div class="pantry-quick"><p class="label">Hızlı ekle</p><div id="pantryStaples" class="chips sel"></div></div>
+</dialog>
+
 <dialog id="menuDlg" class="sheet tall" aria-labelledby="menuTitle">
   <form method="dialog">
     <div class="sheet-h"><h3 id="menuTitle">Haftalık menü</h3><button class="x-btn" value="close" aria-label="Kapat">✕</button></div>
@@ -223,6 +238,6 @@
   </form>
 </dialog>
 
-<script src="/static/app.js?v=10"></script>
+<script src="/static/app.js?v=12"></script>
 </body>
 </html>

@@ -132,3 +132,28 @@ def test_menu_categories_deals(page):
     pg.click("#menuAdd")
     expect(pg.locator("#plan .chip").nth(2)).to_be_attached()  # en az 3 farklı tarif planlandı
     assert pg.errors == []
+
+
+def test_pantry_skips_owned(page):
+    pg = page
+    onboard(pg, people="1", goal="Dengeli")
+    pg.click('.tabbar button[data-go="liste"]')
+    pg.click("#btnPantry"); pg.fill("#pantryIn", "pirinç"); pg.press("#pantryIn", "Enter")
+    pg.click('#pantryStaples button:has-text("tereyağı")')
+    expect(pg.locator("#pantryList .chip")).to_have_count(2)
+    pg.click("#pantryDlg .x-btn")
+    expect(pg.locator("#pantryCount")).to_have_text("Evdekiler (2)")
+
+    pg.click('.tabbar button[data-go="kesfet"]')
+    pg.click('#recipes .rcard:has-text("Tavuklu pilav")')
+    expect(pg.locator("#rcIngs .home-tag")).to_have_count(2)  # pirinç + tereyağı evde
+    pg.click("#rcAdd")
+    expect(pg.locator("#toast")).to_contain_text("2 malzeme evde var")
+    pg.click(".toast-act")
+    expect(pg.locator("#list li")).to_have_count(1)  # sadece tavuk göğüs
+    # Aldıklarını kilere taşı
+    pg.locator("#list li .nm").first.click()
+    pg.click("#btnToPantry")
+    expect(pg.locator("#list li")).to_have_count(0)
+    expect(pg.locator("#pantryCount")).to_have_text("Evdekiler (3)")
+    assert pg.errors == []

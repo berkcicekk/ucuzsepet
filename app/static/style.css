@@ -546,3 +546,13 @@ h2 .mono-sm{font-weight:500;margin-left:6px}
   .deal.good{color:#4ade80}
   .ph-fb{color:var(--fg)}
 }
+
+/* kiler (#8) */
+#pantryDlg .add{margin:0 20px}
+.pantry-quick{padding:14px 20px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.pantry-add{box-shadow:none;background:var(--soft)}
+.to-pantry{width:100%;margin-top:10px;border:0;background:var(--card);box-shadow:var(--shadow)}
+.ing-ph{position:relative}
+.ing-ph.home img,.ing-ph.home .ph-fb{opacity:.45}
+.home-tag{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--ink-fg);font-size:9px;font-weight:700;padding:2px 6px;border-radius:999px}
+.ing-ph{overflow:visible}.ing-ph img,.ing-ph .ph-fb{border-radius:50%;overflow:hidden}
