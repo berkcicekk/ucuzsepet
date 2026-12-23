@@ -503,3 +503,46 @@ h2 .mono-sm{font-weight:500;margin-left:6px}
 .route{margin-top:10px;padding:14px 16px;border-radius:22px;background:#fff;box-shadow:var(--shadow)}
 .route ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .route li span{margin-left:6px;text-transform:capitalize}.route li small{margin-left:6px;color:var(--muted)}
+
+/* =====================================================================
+   Koyu tema (#7): telefon koyu moddaysa. Açık temadaki yapı aynı, sadece renkler.
+   Siyah "ink" butonlar koyu temada beyaz olur; üzerindeki yazı --ink-fg ile terslenir.
+   ===================================================================== */
+@media (prefers-color-scheme:dark){
+  :root, :root:root{
+    --bg:#0c0d10;--card:#17191d;--fg:#eceef2;--muted:#8d939c;--line:#262a30;--soft:#202329;
+    --ink:#f2f3f5;--ink-fg:#0c0d10;--warn:#f59e0b;--danger:#f87171;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+  body{background:linear-gradient(180deg,#121317 0%,#0b0c0f 100%) fixed}
+  .top{background:color-mix(in srgb,#121317 82%,transparent)}
+  .bottom{background:linear-gradient(to top,#0b0c0f 70%,rgba(11,12,15,0))}
+  .tabbar,.hero{background:rgba(28,30,35,.82);border-color:rgba(255,255,255,.06)}
+  .rc-back,.rc-img .tag{background:rgba(23,25,29,.88);color:var(--fg)}
+  .pill-sm{background:var(--card);border-color:var(--line);color:var(--fg)}
+  .people button,.onb-full .choice-btn,.budget-in input{background:rgba(28,30,35,.85)}
+  .onb-full{background:linear-gradient(180deg,#15171b 0%,#0b0c0f 100%)}
+  .onb-full::backdrop{background:#0b0c0f}
+  .onb-sub,.plain{color:#a3a9b2}
+  .dots i{background:#3a3f47}.dots i.on{background:#d6d9de}
+  .phone,.ph-body{background:#1b1d22}
+  .phone{border-color:#000}
+  .es-ic,.empty-state .btn-wide,.deal-card,.cat,.route,.swap,.mph{background:var(--card)}
+  /* Ürün fotoğrafları beyaz zeminli; zemini beyaz bırak ki kenarlar kirli görünmesin */
+  .dc-img,.prow-img,.prod img{background:#fff}
+  .people button.on,.onb-full .choice-btn.on,.cnt-badge,.checklist li.done .ck,.add-btn,.toast-act{color:var(--ink-fg)}
+  .toast-act{color:var(--ink-fg)}
+  .menu-card{background:#1f2228;color:var(--fg);box-shadow:var(--shadow)}
+  .mc-ic{background:rgba(255,255,255,.08)}
+  .advice{background:#2a1f12;border-color:#5c3d16}
+  .advice.single{background:#11241a;border-color:#1f4d33}
+  .advice p{color:#b7bcc4}
+  .sheet,.sheet.recipe,.rc-card{background:var(--card)}
+  .sheet input,.picker{background:var(--soft);color:var(--fg);border-color:var(--line)}
+  .rc-stats div+div{border-left-color:#2c3037}
+  .budget .bar{background:#2a2e35}
+  .seg button,.chips.sel button{border-color:var(--line)}
+  .deal.good{color:#4ade80}
+  .ph-fb{color:var(--fg)}
+}
