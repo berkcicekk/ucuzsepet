@@ -187,3 +187,28 @@ def test_recipe_filters(page):
     pg.click('#recipeChips button:has-text("Tümü")')
     expect(pg.locator("#recipes .rcard")).to_have_count(29)
     assert pg.errors == []
+
+
+def test_desktop_layout(base_url):
+    """Geniş ekranda kenar çubuğu + ızgara düzeni; mobil öğeler üst üste binmez."""
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch()
+        ctx = b.new_context(viewport={"width": 1440, "height": 900})
+        ctx.route("**/images.unsplash.com/**", lambda r: r.abort())
+        ctx.route("**/cdn.marketfiyati.org.tr/**", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.goto(base_url)
+        onboard(pg)
+        nav = pg.locator(".tabbar").bounding_box()
+        assert nav["x"] < 40 and nav["height"] > nav["width"] / 2  # solda, dikey
+        main = pg.locator("main").bounding_box()
+        assert main["x"] >= 260  # içerik kenar çubuğunun sağında
+        # Tarif ızgarası: ilk 8 görünür, "Tümünü gör" açınca hepsi
+        expect(pg.locator("#recipes .rcard:visible")).to_have_count(8)
+        pg.click("#recipeMore")
+        assert pg.locator("#recipes .rcard:visible").count() > 8
+        # Tarif penceresi ortada açılır
+        pg.locator("#recipes .rcard").first.click()
+        box = pg.locator("#recipeDlg").bounding_box()
+        assert box["y"] > 10 and box["y"] + box["height"] < 900
+        b.close()

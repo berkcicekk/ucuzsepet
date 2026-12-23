@@ -412,6 +412,7 @@ body{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
   font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center}
 .toast{bottom:calc(150px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
 .toast.has-act{pointer-events:auto}
+.more-btn{display:none}
 .toast-act{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:2px 0}
 h2 .mono-sm{font-weight:500;margin-left:6px}
 .sec-actions{flex-wrap:wrap;justify-content:flex-end;gap:12px}
@@ -579,3 +580,87 @@ h2 .mono-sm{font-weight:500;margin-left:6px}
 .deal-chips{margin:0 -20px 10px;padding:0 20px}
 .deal-card.mine{outline:2px solid var(--ink)}
 .mine-tag{position:absolute;bottom:6px;left:6px;background:var(--ink);color:var(--ink-fg);font-size:10px;font-weight:700;padding:3px 7px;border-radius:999px}
+
+/* =====================================================================
+   Masaüstü / geniş ekran (≥1024px): telefon sütunu yerine web düzeni.
+   - Sol sabit kenar çubuğu: logo, konum, sekmeler (dikey), "En ucuzu bul".
+   - Keşfet: yatay kaydırmalı şeritler yerine ızgara.
+   - Sepet: özet solda, ürün ürün döküm sağda.
+   - Alttan açılan paneller ortada pencere olur.
+   Mobil düzen değişmez; her şey bu media query içinde.
+   ===================================================================== */
+@media (min-width:1024px){
+  :root{--side:264px}
+  body{padding:0 0 48px var(--side)}
+  body::before{content:"";position:fixed;inset:0 auto 0 0;width:var(--side);z-index:5;
+    background:rgba(255,255,255,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-right:1px solid var(--line)}
+
+  /* kenar çubuğu: üst bilgi */
+  .top{position:fixed;top:0;left:0;width:var(--side);z-index:6;flex-direction:column;align-items:stretch;gap:16px;
+    padding:28px 20px 0;background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;box-shadow:none}
+  .top .pill{max-width:100%;width:100%;justify-content:flex-start;text-align:left;white-space:normal;line-height:1.35}
+
+  /* kenar çubuğu: sekmeler + CTA */
+  .bottom{position:fixed;left:0;right:auto;top:176px;bottom:auto;width:var(--side);z-index:6;padding:0 16px;gap:18px;background:none!important}
+  .tabbar{order:1;flex-direction:column;gap:4px;max-width:none;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;border:0}
+  .tabbar button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;border-radius:14px;font-size:15px}
+  .tabbar button:hover{background:var(--soft);color:var(--fg)}
+  .tabbar .cnt-badge{position:static;margin-left:auto}
+  .bottom .cta{order:2;max-width:none;font-size:16px;padding:16px}
+
+  /* içerik alanı */
+  main{max-width:1120px;padding:28px 48px 0}
+  .toast{left:calc(50% + var(--side) / 2);bottom:32px}
+  .sec-head h2{font-size:24px}
+  .menu-card{max-width:none}
+  .menu-card:hover,.rcard:hover,.deal-card:hover,.cat:hover{transform:translateY(-2px);transition:transform .15s}
+
+  /* Keşfet: ızgaralar */
+  .scroll-x{flex-wrap:wrap;overflow:visible}
+  .rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;overflow:visible;margin:0;padding:4px 0 8px;scroll-snap-type:none}
+  .rcard{max-width:none;flex:none}
+  .rcards:not(.all) .rcard:nth-child(n+9){display:none}
+  .more-btn:not([hidden]){display:block;margin:6px auto 0;max-width:260px;width:100%}
+  .deals{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;overflow:visible;margin:0;padding:4px 0 8px;scroll-snap-type:none}
+  .deal-card{flex:none}
+  .pkgs{flex-wrap:wrap;overflow:visible;margin:0;padding:4px 0 8px}
+  .cats{grid-template-columns:repeat(4,1fr)}
+
+  /* Liste: okunaklı genişlik */
+  [data-tab="liste"]>section{max-width:760px}
+
+  /* Sepet: iki sütun */
+  #resultsWrap:not(.hidden){display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:32px;align-items:start}
+  #resultsWrap>.sec-head:first-child{grid-column:1;grid-row:1}
+  #summary{grid-column:1;grid-row:2}
+  #summary+.sec-head{grid-column:2;grid-row:1}
+  #results{grid-column:2;grid-row:2}
+  #spendWrap{max-width:760px}
+  .empty-state{max-width:520px;margin:0 auto;padding-top:80px}
+
+  /* Paneller: ortada pencere */
+  .sheet{margin:auto;max-width:620px;border-radius:28px;max-height:86vh}
+  .sheet form::before{display:none}
+  .sheet form{padding:24px 28px 28px}
+  .sheet.tall{height:80vh;max-width:760px}
+  .sheet::backdrop{background:rgba(10,12,16,.5)}
+  /* Tarif: fotoğraf solda, tarif sağda */
+  .sheet.recipe{max-width:980px;width:92vw;overflow:auto}
+  .sheet.recipe form{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);padding:0;align-items:start}
+  .sheet.recipe .rc-hero{position:sticky;top:0;height:86vh;aspect-ratio:auto}
+  .sheet.recipe .rc-card{margin-top:0;border-radius:0;padding:32px 32px 28px}
+  .sheet.recipe .rc-back{position:fixed;top:auto;left:auto;margin:16px}
+
+  /* Hoş geldin ekranı: ortada kart */
+  .onb-full form{max-width:560px}
+}
+@media (min-width:1024px) and (prefers-color-scheme:dark){
+  body::before{background:rgba(18,19,23,.85)}
+}
+/* Tablet (700–1023px): biraz daha geniş tek sütun, tarifler 2'li ızgara */
+@media (min-width:700px) and (max-width:1023px){
+  main{max-width:720px}
+  .rcards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;overflow:visible;margin:0;padding:4px 0 8px}
+  .rcard{max-width:none}
+  .cats{grid-template-columns:repeat(3,1fr)}
+}

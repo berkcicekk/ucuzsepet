@@ -411,7 +411,7 @@ let recipeFilter = "all";
 function renderRecipes() {
   const goal = state.profile?.goal;
   $("recipeChips").replaceChildren(...RECIPE_FILTERS.map(([k, label]) => el("button", { type: "button", class: k === recipeFilter ? "on" : "",
-    "aria-pressed": String(k === recipeFilter), onclick: () => { recipeFilter = k; renderRecipes(); $("recipes").scrollTo({ left: 0 }); } }, label)));
+    "aria-pressed": String(k === recipeFilter), onclick: () => { recipeFilter = k; recipesAll = false; renderRecipes(); $("recipes").scrollTo({ left: 0 }); } }, label)));
   const test = RECIPE_FILTERS.find(([k]) => k === recipeFilter)[2];
   const list = RECIPES.filter(test).map((r) => ({ r, rec: !!goal && r.goals.includes(goal) })).sort((a, b) => b.rec - a.rec);
   $("recipeCount").textContent = `${list.length} tarif`;
@@ -421,7 +421,13 @@ function renderRecipes() {
     el("div", { class: "rc-body" },
       el("h3", {}, r.name),
       el("div", { class: "rc-meta" }, el("span", {}, `${r.mins} dk`), el("span", {}, r.diff), el("span", {}, `${r.ings.length} malzeme`))))));
+  // Geniş ekranda ızgara ilk 8 tarifi gösterir (CSS); fazlası varsa "Tümünü gör". Mobilde yatay şerit olduğu için buton gizli.
+  $("recipes").classList.toggle("all", recipesAll);
+  const more = $("recipeMore");
+  more.hidden = list.length <= 8;
+  more.textContent = recipesAll ? "Daha az göster" : `Tümünü gör (${list.length})`;
 }
+let recipesAll = false;
 function showRecipe(r) {
   openRecipe = r; recipeServings = state.profile?.people || 1;
   renderRecipeDlg(); $("recipeDlg").showModal();
@@ -1199,6 +1205,7 @@ $("btnRecalc").addEventListener("click", findCheapest);
 // ---------------------------------------------------------------- init
 $("today").textContent = new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "2-digit", month: "long" });
 // Ana ekrana eklenebilir uygulama: service worker sadece güvenli bağlamda (HTTPS veya localhost) çalışır.
+$("recipeMore").addEventListener("click", () => { recipesAll = !recipesAll; renderRecipes(); if (!recipesAll) $("recipes").scrollIntoView({ block: "start", behavior: "smooth" }); });
 if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
 loadResults();
 renderPkgs(); renderRecipes(); renderList(); renderLocPill();
