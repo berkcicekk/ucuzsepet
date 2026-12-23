@@ -106,6 +106,13 @@ def test_full_flow(page):
     pg.locator(".checklist li button").first.click()
     expect(pg.locator(".checklist li.done")).to_have_count(1)
 
+    # Harcama geçmişi kaydı + tasarruf
+    expect(pg.locator("#spendWrap")).to_be_visible()
+    expect(pg.locator(".sp-col.cur .sp-v")).not_to_have_text("")
+    # Yeniden hesaplama aynı alışveriş sayılır (yeni kayıt açmaz)
+    pg.click("#btnRecalc")
+    expect(pg.locator(".sp-list summary")).to_have_text("Son sepetler (1)")
+
     # Yeniden yüklenince sonuç korunur
     pg.reload(); pg.wait_for_selector('[data-tab="sepet"] .hero')
     assert pg.errors == []

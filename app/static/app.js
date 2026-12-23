@@ -162,6 +162,7 @@ function loadState() {
       picks: s.picks && typeof s.picks === "object" ? Object.fromEntries(Object.entries(s.picks).filter(([k, v]) => typeof v === "string" && v.length <= 16).slice(-200)) : {},
       history: Array.isArray(s.history) ? s.history.filter((x) => typeof x === "string" && x.length <= 60).slice(-60) : [], // öneri listesi için
       tab: ["kesfet", "liste", "sepet"].includes(s.tab) ? s.tab : "kesfet",
+      spend: Array.isArray(s.spend) ? s.spend.filter((x) => x && Number.isFinite(x.at) && Number.isFinite(x.total)).slice(-200) : [],
       pantry: Array.isArray(s.pantry) ? s.pantry.filter((x) => typeof x === "string" && x.length <= 60).slice(0, 80) : [],
       menu: s.menu && Array.isArray(s.menu.rows) && s.menu.rows.every((r) => RECIPES.some((x) => x.id === r.id)) ? s.menu : null,
     };
@@ -601,6 +602,50 @@ function routeCard(storeList) {
     el("div", { class: "store-h" }, el("b", {}, "Rota"), el("a", { href: url, target: "_blank", rel: "noopener noreferrer", class: "link" }, "Haritada aç ↗")),
     el("ol", {}, ...order.map((o) => el("li", {}, badge(o.market), el("span", {}, o.name || ""), el("small", {}, fmt(o.d))))));
 }
+// ---------------------------------------------------------------- harcama geçmişi (#9)
+// Her hesaplama bir kayıt; aynı hesaplamanın güncellenmesi (ürün değiştirme) aynı kaydı günceller.
+function recordSpend(total, saved, n, stores) {
+  if (!lastAt || !n) return;
+  const e = { at: lastAt, total: Math.round(total * 100) / 100, saved: Math.round(saved * 100) / 100, n, stores };
+  const i = state.spend.findIndex((x) => x.at === lastAt);
+  // 1 saat içinde yapılan yeniden hesaplama önceki kaydın yerine geçer (aynı alışveriş sayılır)
+  const j = i >= 0 ? i : state.spend.findIndex((x) => lastAt - x.at < 3600e3 && lastAt >= x.at);
+  if (j >= 0) state.spend[j] = e; else state.spend = [...state.spend, e].slice(-200);
+  save(); renderSpend();
+}
+function renderSpend() {
+  const box = $("spend");
+  const list = state.spend;
+  $("spendWrap").classList.toggle("hidden", !list.length);
+  if (!list.length) return;
+  const now = new Date(), months = [];
+  for (let k = 5; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push({ y: d.getFullYear(), m: d.getMonth(), total: 0, saved: 0, n: 0 }); }
+  for (const e of list) {
+    const d = new Date(e.at), mo = months.find((x) => x.y === d.getFullYear() && x.m === d.getMonth());
+    if (mo) { mo.total += e.total; mo.saved += e.saved || 0; mo.n++; }
+  }
+  const cur = months.at(-1), max = Math.max(1, ...months.map((x) => x.total));
+  const allSaved = list.reduce((a, e) => a + (e.saved || 0), 0);
+  const mname = (mo) => new Date(mo.y, mo.m, 1).toLocaleDateString("tr-TR", { month: "short" });
+  box.replaceChildren(
+    el("div", { class: "sp-top" },
+      el("div", {}, el("small", {}, "Bu ay"), el("b", {}, tl(cur.total)), el("small", {}, `${cur.n} sepet`)),
+      el("div", {}, el("small", {}, "Bu ay tasarruf"), el("b", { class: "good" }, tl(cur.saved)), el("small", {}, `toplam ${tl(allSaved)}`))),
+    el("div", { class: "sp-bars", role: "img", "aria-label": "Son 6 ayın hesaplanan sepet toplamları" },
+      ...months.map((mo) => el("div", { class: "sp-col" + (mo === cur ? " cur" : "") },
+        el("span", { class: "sp-v" }, mo.total ? Math.round(mo.total).toLocaleString("tr-TR") : ""),
+        el("i", { style: `height:${Math.max(2, (mo.total / max) * 100).toFixed(1)}%` }),
+        el("span", { class: "sp-m" }, mname(mo))))),
+    el("details", { class: "sp-list" }, el("summary", {}, `Son sepetler (${list.length})`),
+      el("ul", {}, ...list.slice(-10).reverse().map((e) => el("li", {},
+        el("span", {}, new Date(e.at).toLocaleDateString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })),
+        el("span", {}, `${e.n} ürün · ${e.stores} şube`), el("b", {}, tl(e.total)))))),
+    el("p", { class: "muted small" }, "Uygulamada hesaplanan sepetler; gerçek ödemen farklı olabilir. Veriler sadece bu cihazda."),
+    el("button", { type: "button", class: "link danger", onclick: () => {
+      const old = state.spend; state.spend = []; save(); renderSpend();
+      toast("Geçmiş silindi", 5000, { label: "Geri al", fn: () => { state.spend = old; save(); renderSpend(); } });
+    } }, "Geçmişi sil"));
+}
 function ago(t) {
   const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? "az önce" : m < 60 ? `${m} dk önce` : m < 1440 ? `${Math.round(m / 60)} saat önce` : `${Math.round(m / 1440)} gün önce`;
@@ -644,6 +689,9 @@ function renderSummary() {
     return { r, pl, cost, miss };
   });
 
+  // Tasarruf: seçilen ürünlerin, aynı ürünün en pahalı şubesindeki fiyatına göre farkı (tahmini).
+  const saved = ok.reduce((sum, r) => sum + (Math.max(...r.pick.offers.map((o) => o.price)) - cheapest(r.pick).price) * r.item.qty, 0);
+  recordSpend(total, saved, ok.length, storeList.length);
   const advice = splitAdvice(ok, storeList, total);
   const route = routeCard(storeList);
 
@@ -653,6 +701,7 @@ function renderSummary() {
       el("div", { class: "big" }, tl(total)),
       el("div", { class: "meta" }, `${storeList.length} şube · ${ok.length} ürün${oldest ? " · fiyat verisi: " + oldest : ""}`),
       lastAt ? el("div", { class: "meta" }, `Hesaplandı: ${ago(lastAt)}${staleNote()}`) : null,
+      saved > 0.5 ? el("div", { class: "saved" }, `Aynı ürünlerin en pahalı şubesine göre ${tl(saved)} daha ucuz`) : null,
       budget ? el("div", { class: "budget" + (diff < 0 ? " over" : "") },
         el("div", { class: "bar" }, el("i", { style: `width:${Math.min(100, (total / budget) * 100).toFixed(1)}%` })),
         el("span", {}, diff >= 0 ? `Bütçe ${tl(budget)} · ${tl(diff)} kaldı` : `Bütçeyi ${tl(-diff)} aşıyor`)) : null),
@@ -1061,6 +1110,6 @@ loadResults();
 renderPkgs(); renderRecipes(); renderList(); renderLocPill();
 if (lastResults) renderResults();
 setTab(state.tab);
-renderMenuCard(); renderCategories(); loadDeals(); renderPantry();
+renderMenuCard(); renderCategories(); loadDeals(); renderPantry(); renderSpend();
 if (state.lat !== "" && !state.locName) reverseName();
 if (!state.profile) openOnb();
