@@ -1205,6 +1205,9 @@ $("btnRecalc").addEventListener("click", findCheapest);
 // ---------------------------------------------------------------- init
 $("today").textContent = new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "2-digit", month: "long" });
 // Ana ekrana eklenebilir uygulama: service worker sadece güvenli bağlamda (HTTPS veya localhost) çalışır.
+// Üst bar: sayfa kaydırılınca buzlu cam zemin (iOS büyük başlık davranışı)
+{ const top = document.querySelector(".top"); const onScroll = () => top.classList.toggle("scrolled", window.scrollY > 8);
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll(); }
 $("recipeMore").addEventListener("click", () => { recipesAll = !recipesAll; renderRecipes(); if (!recipesAll) $("recipes").scrollIntoView({ block: "start", behavior: "smooth" }); });
 if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
 loadResults();
