@@ -212,3 +212,45 @@ def test_desktop_layout(base_url):
         box = pg.locator("#recipeDlg").bounding_box()
         assert box["y"] > 10 and box["y"] + box["height"] < 900
         b.close()
+
+
+def _drag(pg, dx):
+    box = pg.locator("#swStack .sw-card").last.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    pg.mouse.move(x, y); pg.mouse.down()
+    for k in range(1, 9):
+        pg.mouse.move(x + dx * k / 8, y + 6 * k / 8)
+    pg.mouse.up()
+
+
+def test_swipe_builds_list(page):
+    """Kaydırarak seçim: sağa sürükle = ekle, sola = geç, geri al, klavye, hepsini ekle."""
+    pg = page
+    onboard(pg)
+    pg.click(".pkg >> nth=0")                      # paket kaydırmalı seçimi açar
+    expect(pg.locator("#swipeDlg")).to_be_visible()
+    first = pg.inner_text("#swStack .sw-card >> nth=-1 >> h4")
+    _drag(pg, 220)                                  # sağa: ekle
+    expect(pg.locator("#swProg")).to_contain_text("2 /")
+    _drag(pg, -220)                                 # sola: geç
+    expect(pg.locator("#swProg")).to_contain_text("3 /")
+    pg.click("#swUndo")                             # geçmeyi geri al
+    expect(pg.locator("#swProg")).to_contain_text("2 /")
+    pg.keyboard.press("ArrowRight")                 # klavye: ekle
+    expect(pg.locator("#swProg")).to_contain_text("3 /")
+    pg.click("#swNo")                               # buton: geç
+    expect(pg.locator("#swProg")).to_contain_text("4 /")
+    pg.click("#swAll")                              # kalanların hepsi
+    expect(pg.locator("#swDone")).to_be_visible()
+    added = pg.inner_text("#swDoneT")
+    n = int(added.split()[0])
+    pg.click("#swGo")
+    expect(pg.locator('[data-tab="liste"]')).to_be_visible()
+    assert pg.locator("#list li").count() == n
+    assert pg.locator(f'#list li .nm:text-is("{first.lower()}")').count() + pg.locator("#list li", has_text=first.lower()).count() >= 1
+    # Kısa sürükleme karar sayılmaz, kart yerine döner
+    pg.click('[data-go="kesfet"]'); pg.click("#btnSwipe")
+    expect(pg.locator("#swProg")).to_contain_text("1 /")
+    _drag(pg, 40)
+    pg.wait_for_timeout(400)
+    expect(pg.locator("#swProg")).to_contain_text("1 /")

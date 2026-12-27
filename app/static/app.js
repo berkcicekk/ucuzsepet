@@ -360,8 +360,9 @@ function renderPkgs() {
   const box = $("pkgs"); box.replaceChildren();
   const pr = state.profile;
   $("btnProfile").textContent = pr ? `${pr.people === 6 ? "6+" : pr.people} kişi · ${FREQS[pr.freq][0].toLocaleLowerCase("tr-TR")}` : "Profil oluştur";
+  const open = (p, custom) => openSwipe(p.name, p.items.map(([name, q]) => ({ name, q: custom ? q : scaleQty(q) })));
   const card = (p, { custom = false, rec = false } = {}) => el("div", { class: "pkg", role: "listitem", tabindex: "0",
-      onclick: () => applyPkg(p, custom), onkeydown: (e) => { if (e.key === "Enter") applyPkg(p, custom); } },
+      onclick: () => open(p, custom), onkeydown: (e) => { if (e.key === "Enter") open(p, custom); } },
     el("div", { class: "emo" + (rec ? " rec" : "") }, PKG_IMG[p.id] ? photo(PKG_IMG[p.id], { w: 200, h: 200, fallback: p.emo }) : (p.emo || "🧺")),
     el("div", { class: "name" }, p.name),
     el("div", { class: "cnt" }, rec ? "★ önerilen" : `${p.items.length} ürün`),
@@ -375,21 +376,161 @@ function renderPkgs() {
     .sort((x, y) => y.rec - x.rec);
   for (const { p, rec } of list) box.append(card(p, { rec }));
 }
+// ---------------------------------------------------------------- kaydırarak seçim (Tinder tarzı)
+// Kartlar tek tek gelir: sağa kaydır = listeye ekle, sola = geç. Butonlar ve klavye okları da çalışır.
+// Her karar geçmişe yazılır; "geri al" son kararı (ve eklendiyse listedeki miktarı) geri alır.
+const SWIPE_DIST = 110;   // px: bu kadar sürüklenince karar sayılır
+const SWIPE_VEL = 0.55;   // px/ms: hızlı fiske de karar sayılır
+let deck = null;          // { title, cards: [{name, q}], i, hist: [{name, q, added}] }
+
+function openSwipe(title, items) {
+  const seen = new Set();
+  // Aynı ürün iki kez gelmesin; isim normalize edilir.
+  const cards = items.map((c) => ({ name: norm(c.name), q: Math.max(1, Math.min(99, Math.round(c.q) || 1)) }))
+    .filter((c) => c.name.length >= 2 && !seen.has(c.name) && seen.add(c.name));
+  if (!cards.length) return toast("Gösterilecek ürün kalmadı.");
+  deck = { title, cards, i: 0, hist: [] };
+  $("swTitle").textContent = title;
+  renderSwipe();
+  $("swipeDlg").showModal();
+}
+// Profile göre karışık havuz: tüm hazır paketlerdeki ürünler, hedefe uyanlar önce; evdekiler ve listedekiler hariç.
+function swipePool() {
+  const pr = state.profile, freq = pr?.freq || "w", goal = pr?.goal;
+  const pkgs = PRESETS.filter((p) => p.freq === freq).sort((a, b) => (b.goals.includes(goal)) - (a.goals.includes(goal)));
+  const inList = new Set(state.items.map((i) => i.name));
+  const out = [];
+  for (const p of pkgs) for (const [name, q] of p.items)
+    if (!inList.has(norm(name)) && !inPantry(name)) out.push({ name, q: scaleQty(q) });
+  return out.slice(0, 20); // uzun desteler yorar; en uygun 20 ürün (tekrarlar openSwipe'ta elenir)
+}
+
+function swipeCard(c, depth) {
+  const inList = state.items.some((i) => i.name === c.name), home = inPantry(c.name);
+  const card = el("div", { class: "sw-card", style: `--d:${depth}`, "aria-hidden": depth ? "true" : "false" },
+    el("div", { class: "sw-ph" }, photo(ingKey(c.name), { w: 640, h: 760, fallback: c.name[0].toLocaleUpperCase("tr-TR") })),
+    el("span", { class: "sw-stamp yes" }, "EKLE"),
+    el("span", { class: "sw-stamp no" }, "GEÇ"),
+    el("div", { class: "sw-info" },
+      el("div", { class: "sw-tags" },
+        home ? el("span", { class: "sw-tag" }, "Evde var") : null,
+        inList ? el("span", { class: "sw-tag" }, "Listende") : null),
+      el("h4", {}, c.name.charAt(0).toLocaleUpperCase("tr-TR") + c.name.slice(1)),
+      el("p", {}, `Önerilen: ${c.q} adet`)));
+  return card;
+}
+
+function renderSwipe() {
+  const d = deck, left = d.cards.length - d.i, done = left <= 0;
+  $("swProg").textContent = done ? `${d.cards.length} ürün` : `${d.i + 1} / ${d.cards.length}`;
+  $("swBar").style.width = `${Math.round((d.i / d.cards.length) * 100)}%`;
+  $("swUndo").disabled = !d.hist.length;
+  $("swAll").hidden = done;
+  for (const id of ["swActions", "swHint"]) $(id).classList.toggle("hidden", done);
+  $("swDone").classList.toggle("hidden", !done);
+  const stack = $("swStack"); stack.classList.toggle("hidden", done);
+  if (done) {
+    const n = d.hist.filter((h) => h.added).length, skip = d.hist.length - n;
+    $("swDoneT").textContent = n ? `${n} ürün listene eklendi` : "Hiç ürün eklenmedi";
+    $("swDoneS").textContent = skip ? `${skip} ürün geçildi.` : "Hepsini seçtin.";
+    $("swGo").hidden = !n;
+    return;
+  }
+  // En fazla 3 kart: üstteki etkileşimli, arkadakiler küçülerek görünür (derinlik hissi).
+  const cards = d.cards.slice(d.i, d.i + 3).map((c, k) => swipeCard(c, k));
+  stack.replaceChildren(...cards.reverse());
+  bindDrag(stack.lastElementChild);
+}
+
+function decide(right, viaButton = false) {
+  const d = deck; if (!d || d.i >= d.cards.length || d.busy) return;
+  const c = d.cards[d.i], top = $("swStack").lastElementChild;
+  let added = false;
+  if (right) { added = addItem(c.name, c.q); if (added) { save(); renderList(); } }
+  d.hist.push({ name: c.name, q: c.q, added });
+  d.busy = true;
+  if (top) {
+    top.classList.add(right ? "go-yes" : "go-no");
+    if (viaButton) top.style.transform = ""; // butonla: CSS sınıfı uçurur
+    else top.style.transform = `translate(${right ? 160 : -160}%, ${top._dy || 0}px) rotate(${right ? 24 : -24}deg)`;
+  }
+  // transitionend yerine zamanlayıcı: "hareketi azalt" açıkken geçiş hiç olmayabilir.
+  setTimeout(() => { d.busy = false; d.i++; renderSwipe(); }, 260);
+}
+function undoSwipe() {
+  const d = deck; if (!d || !d.hist.length || d.busy) return;
+  const h = d.hist.pop();
+  if (h.added) {
+    const it = state.items.find((x) => x.name === h.name);
+    if (it) { if (it.qty > h.q) it.qty -= h.q; else state.items.splice(state.items.indexOf(it), 1); save(); renderList(); }
+  }
+  d.i = Math.max(0, d.i - 1); renderSwipe();
+}
+function swipeAll() {
+  const d = deck; if (!d) return;
+  let n = 0;
+  while (d.i < d.cards.length) {
+    const c = d.cards[d.i++];
+    // Hepsini eklerken evdekiler atlanır (paketlerin önceki davranışı)
+    const added = !inPantry(c.name) && addItem(c.name, c.q);
+    if (added) n++;
+    d.hist.push({ name: c.name, q: c.q, added });
+  }
+  save(); renderList(); renderSwipe();
+}
+
+// İşaretçi ile sürükleme: fare, dokunma ve kalem aynı kodla.
+function bindDrag(card) {
+  if (!card) return;
+  let x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, active = false;
+  const stampY = card.querySelector(".sw-stamp.yes"), stampN = card.querySelector(".sw-stamp.no");
+  card.addEventListener("pointerdown", (e) => {
+    if (deck?.busy || e.button > 0) return;
+    active = true; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = dy = 0;
+    card.setPointerCapture(e.pointerId); card.classList.add("dragging");
+  });
+  card.addEventListener("pointermove", (e) => {
+    if (!active) return;
+    dx = e.clientX - x0; dy = e.clientY - y0; card._dy = dy * 0.4;
+    card.style.transform = `translate(${dx}px, ${dy * 0.4}px) rotate(${dx / 18}deg)`;
+    const k = Math.min(1, Math.abs(dx) / SWIPE_DIST);
+    stampY.style.opacity = dx > 0 ? k : 0; stampN.style.opacity = dx < 0 ? k : 0;
+  });
+  const end = () => {
+    if (!active) return; active = false; card.classList.remove("dragging");
+    const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+    if (Math.abs(dx) > SWIPE_DIST || (v > SWIPE_VEL && Math.abs(dx) > 30)) decide(dx > 0);
+    else { card.style.transform = ""; stampY.style.opacity = stampN.style.opacity = 0; } // geri yaylan
+  };
+  card.addEventListener("pointerup", end);
+  card.addEventListener("pointercancel", end);
+}
+
+$("swYes").addEventListener("click", () => decide(true, true));
+$("swNo").addEventListener("click", () => decide(false, true));
+$("swUndo").addEventListener("click", undoSwipe);
+$("swAll").addEventListener("click", swipeAll);
+$("swClose").addEventListener("click", () => $("swipeDlg").close());
+$("swStay").addEventListener("click", () => $("swipeDlg").close());
+$("swGo").addEventListener("click", () => { $("swipeDlg").close(); setTab("liste"); });
+$("swipeDlg").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") { e.preventDefault(); decide(true, true); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); decide(false, true); }
+  else if (e.key === "Backspace" || (e.key === "z" && (e.metaKey || e.ctrlKey))) { e.preventDefault(); undoSwipe(); }
+});
+$("swipeDlg").addEventListener("close", () => {
+  const d = deck; deck = null;
+  const n = d ? d.hist.filter((h) => h.added).length : 0;
+  if (n && $("swDone").classList.contains("hidden")) toast(`${n} ürün eklendi`, 3000, { label: "Listeyi gör", fn: () => setTab("liste") });
+});
+$("btnSwipe").addEventListener("click", () => openSwipe("Senin için ürünler", swipePool()));
+
 // Kiler: evde olan malzeme. Eşleşme: aynı isim ya da aynı görsel anahtarı ("yağ" ↔ "ayçiçek yağı").
 function inPantry(name) {
   const n = norm(name), k = ingKey(n);
   return state.pantry.some((p) => p === n || (k && ingKey(p) === k));
 }
 const skippedNote = (sk) => (sk.length ? ` · ${sk.length} malzeme evde var` : "");
-function applyPkg(p, custom) {
-  let n = 0; const sk = [];
-  // Kayıtlı paketler olduğu gibi eklenir; hazır paketler kişi sayısına göre ölçeklenir. Kilerdekiler atlanır.
-  for (const [name, q] of p.items) {
-    if (inPantry(name)) { sk.push(name); continue; }
-    if (addItem(name, custom ? q : scaleQty(q))) n++;
-  }
-  save(); renderList(); toast(`${p.name}: ${n} ürün eklendi${skippedNote(sk)}`, 4000, { label: "Listeyi gör", fn: () => setTab("liste") });
-}
 $("btnSavePkg").addEventListener("click", () => {
   if (!state.items.length) return toast("Önce listeye ürün ekle.");
   $("pkgName").value = ""; $("pkgDlg").showModal();

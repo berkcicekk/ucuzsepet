@@ -13,7 +13,7 @@
 <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
 <title>UcuzSepet</title>
-<link rel="stylesheet" href="static/style.css?v=22">
+<link rel="stylesheet" href="static/style.css?v=23">
 </head>
 <body>
 <header class="top">
@@ -40,7 +40,13 @@
     </section>
     <section>
       <div class="sec-head"><h2>Hazır paketler</h2><button id="btnProfile" class="link" type="button">Profil</button></div>
+      <button id="btnSwipe" class="swipe-card" type="button">
+        <span class="sc-ic" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="sc-tx"><b>Kaydırarak liste oluştur</b><small>Sağa kaydır ekle, sola kaydır geç</small></span>
+        <span class="mc-go" aria-hidden="true">›</span>
+      </button>
       <div id="pkgs" class="pkgs" role="list"></div>
+      <p class="pkg-hint muted">Pakete dokun, ürünleri tek tek seç.</p>
     </section>
     <section>
       <div class="sec-head"><h2>Yakındaki fırsatlar</h2><span id="dealNote" class="mono-sm muted"></span></div>
@@ -136,6 +142,31 @@
     </details>
     <button class="cta" value="ok">Tamam</button>
   </form>
+</dialog>
+
+<dialog id="swipeDlg" class="swipe-full" aria-labelledby="swTitle">
+  <div class="sw-wrap">
+    <div class="sw-top">
+      <button id="swClose" class="sw-round" type="button" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="sw-head"><h3 id="swTitle">Liste</h3><div id="swProg" class="sw-prog"></div></div>
+      <button id="swAll" class="link" type="button">Hepsini ekle</button>
+    </div>
+    <div class="sw-bar" aria-hidden="true"><i id="swBar"></i></div>
+    <div id="swStack" class="sw-stack" aria-live="polite"></div>
+    <div id="swDone" class="sw-done hidden">
+      <div class="sw-done-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h3 id="swDoneT"></h3>
+      <p id="swDoneS" class="muted"></p>
+      <button id="swGo" class="cta" type="button">Listeye git</button>
+      <button id="swStay" class="btn-wide ghost" type="button">Keşfet'e dön</button>
+    </div>
+    <div id="swActions" class="sw-actions">
+      <button id="swNo" class="sw-btn no" type="button" aria-label="Geç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button id="swUndo" class="sw-btn undo" type="button" aria-label="Geri al"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H4V2"/><path d="M4.5 7A8 8 0 1 1 4 13"/></svg></button>
+      <button id="swYes" class="sw-btn yes" type="button" aria-label="Ekle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    </div>
+    <p id="swHint" class="sw-hint">Sağa kaydır: ekle · Sola kaydır: geç</p>
+  </div>
 </dialog>
 
 <dialog id="pkgDlg" class="sheet">
@@ -246,7 +277,7 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=22"></script>
-<script src="static/app.js?v=22"></script>
+<script src="static/direct.js?v=23"></script>
+<script src="static/app.js?v=23"></script>
 </body>
 </html>
