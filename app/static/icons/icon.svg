@@ -14,7 +14,7 @@
 </defs>
 <rect width="1024" height="1024" fill="url(#bg)"/>
 <rect width="1024" height="1024" fill="url(#sheen)"/>
-<g filter="url(#sh)" transform="translate(512 512) scale(.88) translate(-512 -548)">
+<g filter="url(#sh)" transform="translate(512 512) scale(1.08) translate(-512 -556)">
   <path d="M362 500 C 362 300, 662 300, 662 500" fill="none" stroke="url(#glyph)" stroke-width="58" stroke-linecap="round"/>
   <g mask="url(#cutl)" fill="url(#glyph)">
     <rect x="232" y="476" width="560" height="96" rx="48"/>
