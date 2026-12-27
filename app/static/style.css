@@ -1362,3 +1362,4 @@ button,a,.rcard{touch-action:manipulation}
 .ad-full[open]{display:grid;align-content:center;justify-items:center;gap:20px}
 .ad-full p{margin:0;font-size:20px}.ad-full b{font-size:72px;line-height:1}
 .ad-full button{min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#fff;color:#10130f;font-size:16px;font-weight:700}
+@media (min-width:1024px){.ad{margin-left:0;max-width:760px}}
