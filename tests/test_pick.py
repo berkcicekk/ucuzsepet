@@ -69,3 +69,11 @@ def test_every_preset_keyword_known():
     names = {k["name"] for c in tree["content"] for k in c.get("children", [])}
     block = js[js.index("const CAT = {"):js.index("const EXPECT")]
     assert not [c for c in re.findall(r'"([^"]+)": \[', block) if c not in names]
+
+
+def test_cap_keeps_every_store():
+    ps = [prod(f"Krema {i}", 50 + i, 250 + i * 5) for i in range(15)]
+    for i, p in enumerate(ps):
+        p["offers"][0]["depotId"] = "bim-1" if i < 14 else "migros-1"
+    got = pick("krema", ps)
+    assert len(got) == 13 and "Krema 14" in got and "Krema 13" not in got

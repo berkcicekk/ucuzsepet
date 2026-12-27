@@ -73,8 +73,15 @@
     const size = (p) => (best(p).unitPriceValue > 0 ? best(p).price / best(p).unitPriceValue : null);
     const sizes = list.map(size).filter(Boolean).sort((a, b) => a - b);
     if (sizes.length >= 3) { const med = sizes[(sizes.length - 1) >> 1]; list = keep(list, (p) => !(size(p) > med * 3.01)); }
-    // En ucuz 12 seçenek yeter: fazlası hem kaydı hem ekranı ağırlaştırır.
-    return { unit, comparable: [...list].sort((a, b) => unitCost(a) - unitCost(b)).slice(0, 12) };
+// En ucuz 12 seçenek + henüz görülmemiş bir şubeyi kapsayanlar. Gerisi kaydı ağırlaştırır; ama şube atlamak "bu markette yok" yanılgısı doğurur.
+    const seen = new Set();
+    const comparable = [...list].sort((a, b) => unitCost(a) - unitCost(b)).filter((p, i) => {
+      const fresh = p.offers.some((o) => o.depotId && !seen.has(o.depotId));
+      if (i >= 12 && !fresh) return false;
+      p.offers.forEach((o) => seen.add(o.depotId));
+      return true;
+    });
+    return { unit, comparable };
   }
 
   root.UcuzSepetPick = { comparableProducts, matches, isProcessed };

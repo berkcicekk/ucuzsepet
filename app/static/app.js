@@ -818,7 +818,7 @@ function splitAdvice(ok, storeList, total) {
     }
   }
   const full = Object.values(depots).filter((d) => d.n === ok.length).sort((a, b) => a.cost - b.cost)[0];
-  if (!full) return el("div", { class: "advice" }, el("b", {}, "Bölmek gerekiyor"),
+  if (!full) return el("div", { class: "advice" }, el("b", {}, "Tek market yetmiyor"),
     el("p", {}, "Listendeki ürünlerin hepsini bulunduran tek bir şube yok."));
   const diff = full.cost - total;
   // Eşik: ₺40 veya toplamın %5'i; altındaysa ikinci markete gitmeye değmez (varsayım, zaman/yol maliyeti).
@@ -943,7 +943,7 @@ function renderSummary() {
       el("div", { class: "big" }, tl(total)),
       el("div", { class: "meta" }, `${ok.length} ürün, ${storeList.length} market`),
       lastAt ? el("div", { class: "meta" }, `Hesaplandı: ${ago(lastAt)}${staleNote()}`) : null,
-      saved > 0.5 ? el("div", { class: "saved" }, `Aynı ürünlerin en pahalı şubesine göre ${tl(saved)} daha ucuz`) : null,
+      saved > 0.5 ? el("div", { class: "saved" }, `En pahalı şubeye göre ${tl(saved)} daha ucuz`) : null,
       budget ? el("div", { class: "budget" + (diff < 0 ? " over" : "") },
         el("div", { class: "bar" }, el("i", { style: `width:${Math.min(100, (total / budget) * 100).toFixed(1)}%` })),
         el("span", {}, diff >= 0 ? `Bütçe ${tl(budget)} · ${tl(diff)} kaldı` : `Bütçeyi ${tl(-diff)} aşıyor`)) : null),
@@ -1442,22 +1442,25 @@ function openHow() {
     return { r, pick, cells, byUnit };
   });
   const cols = Object.values(chains).sort((a, b) => b.n - a.n || a.cost - b.cost);
+  const wins = {}; for (const x of rows) wins[x.pick.market] = (wins[x.pick.market] || 0) + 1;
+  const tcols = [...cols].sort((a, b) => (wins[b.m] || 0) - (wins[a.m] || 0) || b.n - a.n); // seçtiğimiz fiyatlar kaydırmadan görünsün
   const full = cols.filter((c) => c.n === ok.length), part = cols.length - full.length;
   const max = Math.max(total, ...full.map((c) => c.cost));
   const bar = (name, cost, us) => el("li", { class: us ? "us" : "", style: `--w:${((cost / max) * 100).toFixed(1)}%` },
     el("div", {}, el("span", {}, name), el("b", {}, (us ? "" : "≈ ") + tl(cost))), el("i", { "aria-hidden": "true" }));
-  const short = (n) => n.toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const short = (n) => n.toLocaleString("tr-TR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
   $("howBody").replaceChildren(...[
     el("p", { class: "hw-lead" }, `${depots.size} markette ${ok.length} ürününün fiyatına baktık. Paket boyları farklı olduğu için kilo ya da litre fiyatlarını karşılaştırıp en ucuzunu seçtik.`),
     el("h4", {}, "Hepsini tek yerden alsaydın"),
-    el("ul", { class: "bars" }, bar("Senin sepetin", total, true), ...full.map((c) => bar(`Hepsi ${MARKET_LABEL[c.m] || c.m}`, c.cost))),
-    part ? el("p", { class: "it-sub" }, `${full.length ? "Diğer" : ""} ${part} zincirde ürünlerin hepsi bulunmadığı için toplamları gösterilmiyor.`.trim()) : null,
+    full.length ? el("ul", { class: "bars" }, bar("Senin sepetin", total, true), ...full.map((c) => bar(`Hepsi ${MARKET_LABEL[c.m] || c.m}`, c.cost)))
+      : el("p", { class: "hw-lead" }, `Listendeki her şey tek bir markette yok. En çok ürün ${MARKET_LABEL[cols[0].m] || cols[0].m} zincirinde: ${ok.length} üründen ${cols[0].n} tanesi.`),
+    part && full.length ? el("p", { class: "it-sub" }, `Diğer ${part} zincirde ürünlerin hepsi bulunmadığı için toplamları gösterilmiyor.`) : null,
     el("h4", {}, "Ürün ürün fiyatlar"),
     el("div", { class: "pt-wrap", tabindex: "0", role: "region", "aria-label": "Fiyat karşılaştırma tablosu" }, el("table", { class: "pt" },
-      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Ürün"), ...cols.map((c) => el("th", { scope: "col" }, badge(c.m))))),
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Ürün"), ...tcols.map((c) => el("th", { scope: "col" }, badge(c.m))))),
       el("tbody", {}, ...rows.map(({ r, pick, cells, byUnit }) => el("tr", {},
         el("th", { scope: "row" }, r.item.name.charAt(0).toLocaleUpperCase("tr-TR") + r.item.name.slice(1), el("small", {}, byUnit ? UNIT_NAME[pick.unit] : "paketi")),
-        ...cols.map((c) => { const o = cells[c.m]; if (!o) return el("td", { class: "none" }, "yok");
+        ...tcols.map((c) => { const o = cells[c.m]; if (!o) return el("td", { class: "none" }, "yok");
           const v = "₺" + short(byUnit ? o.unitPriceValue : o.price);
           return el("td", { class: o === pick ? "win" : "" }, o === pick ? el("b", {}, v) : v); })))))),
     el("p", { class: "pt-key" }, "Senin için seçtiğimiz fiyat"),
