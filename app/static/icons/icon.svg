@@ -1,13 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a95ff"/><stop offset="1" stop-color="#0038d1"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ddc84"/><stop offset="1" stop-color="#00915a"/></linearGradient>
   <radialGradient id="sheen" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef3ff"/></linearGradient>
-  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#001a66" flood-opacity=".35"/></filter>
-  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+  <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eafff3"/></linearGradient>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#003b22" flood-opacity=".35"/></filter>
+  <mask id="cutl" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
     <rect width="1024" height="1024" fill="#fff"/>
-    <g stroke="#000" stroke-width="40" stroke-linecap="round">
-      <line x1="420" y1="610" x2="430" y2="720"/><line x1="512" y1="610" x2="512" y2="720"/><line x1="604" y1="610" x2="594" y2="720"/>
+    <g transform="translate(508 684) scale(.82) translate(-526 -523)" fill="none" stroke="#000" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M490 418 V 628 C 556 628, 600 594, 602 532"/>
+      <path d="M450 512 L 548 476"/><path d="M450 570 L 548 534"/>
     </g>
   </mask>
 </defs>
@@ -15,7 +16,7 @@
 <rect width="1024" height="1024" fill="url(#sheen)"/>
 <g filter="url(#sh)" transform="translate(512 512) scale(.88) translate(-512 -548)">
   <path d="M362 500 C 362 300, 662 300, 662 500" fill="none" stroke="url(#glyph)" stroke-width="58" stroke-linecap="round"/>
-  <g mask="url(#cut)" fill="url(#glyph)">
+  <g mask="url(#cutl)" fill="url(#glyph)">
     <rect x="232" y="476" width="560" height="96" rx="48"/>
     <path d="M296 548 H728 L 690 772 Q 684 808, 648 808 H376 Q 340 808, 334 772 Z"/>
   </g>

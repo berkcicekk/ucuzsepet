@@ -623,7 +623,7 @@ h1,h2,h3,.brand,.hero .big,.rc-title,.onb-title{font-family:var(--display)}
 .top.scrolled{background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 .5px 0 var(--line)}
 #today{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
 .brand{font-size:32px;font-weight:700;letter-spacing:-.035em;gap:8px;line-height:1.1}
-.logo-ic{width:32px;height:32px;border-radius:8px;box-shadow:0 2px 8px rgba(0,56,209,.28);flex:0 0 auto}
+.logo-ic{width:32px;height:32px;border-radius:8px;box-shadow:0 2px 8px rgba(0,145,90,.28);flex:0 0 auto}
 .pill{background:var(--fill);border:0;box-shadow:none;color:var(--fg);font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .pill:hover{background:rgba(118,118,128,.18)}
