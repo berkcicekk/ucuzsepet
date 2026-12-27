@@ -73,7 +73,8 @@
     const size = (p) => (best(p).unitPriceValue > 0 ? best(p).price / best(p).unitPriceValue : null);
     const sizes = list.map(size).filter(Boolean).sort((a, b) => a - b);
     if (sizes.length >= 3) { const med = sizes[(sizes.length - 1) >> 1]; list = keep(list, (p) => !(size(p) > med * 3.01)); }
-    return { unit, comparable: [...list].sort((a, b) => unitCost(a) - unitCost(b)) };
+    // En ucuz 12 seçenek yeter: fazlası hem kaydı hem ekranı ağırlaştırır.
+    return { unit, comparable: [...list].sort((a, b) => unitCost(a) - unitCost(b)).slice(0, 12) };
   }
 
   root.UcuzSepetPick = { comparableProducts, matches, isProcessed };

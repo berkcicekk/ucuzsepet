@@ -3,7 +3,7 @@
 
 const $ = (id) => document.getElementById(id);
 const LS_KEY = "ucuzsepet.v2";
-const CONCURRENCY = 3;   // aynı anda en fazla 3 arama
+const CONCURRENCY = 4;   // aynı anda en fazla 4 arama (upstream sınırıyla aynı)
 const MAX_ITEMS = 40;
 const RADII = [1, 2, 3, 5, 8, 10];
 const MARKET_LABEL = { bim: "BİM", a101: "A101", sok: "ŞOK", migros: "Migros", carrefour: "CarrefourSA", hakmar: "Hakmar", tarim_kredi: "Tarım Kredi" };
@@ -174,7 +174,7 @@ function photo(key, { w = 400, h, cls = "", fallback = "🍽️", alt = "" } = {
   const url = imgUrl(key, w, h);
   const fb = el("span", { class: "ph-fb " + cls }, fallback);
   if (!url) return fb;
-  const im = el("img", { src: url, alt, loading: "lazy", referrerpolicy: "no-referrer", class: cls });
+  const im = el("img", { src: url, alt, loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", class: cls });
   im.addEventListener("error", () => im.replaceWith(fb), { once: true });
   return im;
 }
@@ -574,7 +574,7 @@ function renderRecipes() {
   $("recipeCount").textContent = `${list.length} tarif`;
   $("recipes").replaceChildren(...list.map(({ r, rec }) => el("article", { class: "rcard", role: "listitem", tabindex: "0",
       "aria-label": r.name, onclick: () => showRecipe(r), onkeydown: (e) => { if (e.key === "Enter") showRecipe(r); } },
-    el("div", { class: "rc-img" }, photo(r.id, { w: 560, h: 420, fallback: r.emo, alt: r.name }), rec ? el("span", { class: "tag" }, "★ Sana uygun") : null),
+    el("div", { class: "rc-img" }, photo(r.id, { w: 480, h: 600, fallback: r.emo, alt: r.name }), rec ? el("span", { class: "tag" }, "★ Sana uygun") : null),
     el("div", { class: "rc-body" },
       el("h3", {}, r.name),
       el("div", { class: "rc-meta" }, el("span", {}, `${r.mins} dk`), el("span", {}, r.diff), el("span", {}, `${r.ings.length} malzeme`))))));
@@ -649,11 +649,17 @@ function renderLocPill(extra) {
   $("btnLoc").textContent = has ? `📍 ${place ? place + " · " : ""}${state.distance} km${extra ? " · " + extra : ""}` : "📍 Konum seç";
   $("locNow").textContent = has ? (state.locName || `${(+state.lat).toFixed(4)}, ${(+state.lng).toFixed(4)}`) : "Henüz konum seçilmedi";
 }
+// Ağır bölümler ekrana yaklaşınca yüklenir: açılış hafif kalsın, "En ucuzu bul" bunların arkasında beklemesin.
+const lazy = new Map(); // element id -> bekleyen iş
+const lazyObs = new IntersectionObserver((es) => {
+  for (const e of es) if (e.isIntersecting) { const fn = lazy.get(e.target.id); lazyObs.unobserve(e.target); lazy.delete(e.target.id); fn?.(); }
+}, { rootMargin: "500px 0px" });
+function whenNear(id, fn) { lazy.set(id, fn); lazyObs.unobserve($(id)); lazyObs.observe($(id)); }
 function setLocation(lat, lng, name) {
   state.lat = +(+lat).toFixed(6); state.lng = +(+lng).toFixed(6); state.locName = name || "";
   depotCache = null; save(); renderLocPill();
   if (!name) reverseName(); // isim yoksa koordinattan mahalle/ilçe adını bul
-  loadDeals();
+  whenNear("deals", loadDeals);
 }
 async function reverseName() {
   try {
@@ -1020,7 +1026,7 @@ function renderItems() {
     if (!r.pick) return el("details", { class: "box" }, head(el("span", { class: "warn" }, "yok")), el("div", { class: "inner it-sub" }, "Yakında bulunamadı. Farklı bir isimle dene."));
 
     const p = r.pick, o = cheapest(p);
-    const img = p.imageUrl?.startsWith("https://cdn.marketfiyati.org.tr/") ? el("img", { src: p.imageUrl, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : null;
+    const img = p.imageUrl?.startsWith("https://cdn.marketfiyati.org.tr/") ? el("img", { src: p.imageUrl, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" }) : null;
     const picker = el("select", { class: "picker", "aria-label": "Başka ürün seç" },
       ...r.comparable.map((c, i) => { const co = cheapest(c); return el("option", { value: i }, `${c.title} — ${tl(co.price)}${co.unitPrice ? " (" + co.unitPrice + ")" : ""} · ${MARKET_LABEL[co.market] || co.market}`); }));
     picker.value = String(r.comparable.indexOf(p));
@@ -1119,7 +1125,7 @@ const FOOD_MENUS = ["Meyve ve Sebze", "Et, Tavuk ve Balık", "Süt Ürünleri ve
 const MENU_EMO = { "Meyve ve Sebze": "🥦", "Et, Tavuk ve Balık": "🍗", "Süt Ürünleri ve Kahvaltılık": "🧀", "Temel Gıda": "🍝",
   "İçecek": "🥤", "Atıştırmalık ve Tatlı": "🍫", "Temizlik": "🧽", "Kişisel Bakım": "🧴", "Bebek": "🍼", "Diğer Ürünler": "📦" };
 const prodImg = (p) => p.imageUrl?.startsWith("https://cdn.marketfiyati.org.tr/")
-  ? el("img", { src: p.imageUrl, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : el("span", { class: "ph-fb" }, "🛒");
+  ? el("img", { src: p.imageUrl, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" }) : el("span", { class: "ph-fb" }, "🛒");
 // Ürünü listeye ekle: isim olarak başlığı kullan ve bu ürünü "hatırla" ki aramada tam bu ürün gelsin.
 function addProduct(p) {
   const name = norm(p.title || "").slice(0, 60);
@@ -1190,9 +1196,20 @@ function matchesList(p) {
   const t = norm(p.title || "");
   return state.items.some((i) => state.picks[i.name] === p.id || i.name.split(" ").every((w) => w.length > 1 && t.includes(w)));
 }
+// Fırsatlar 1 saat saklanır: fiyat verisi günde bir yenileniyor, her açılışta 8 sorgu gereksiz.
+const LS_DEALS = "ucuzsepet.deals.v1", DEALS_TTL = 3600e3;
+const dealsKey = () => JSON.stringify([state.lat, state.lng, state.distance, state.chains, dealMenu || ""]);
+function cachedDeals() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_DEALS) || "null");
+    return d && d.key === dealsKey() && Date.now() - d.at < DEALS_TTL && Array.isArray(d.deals) ? d.deals : null;
+  } catch { return null; }
+}
 async function loadDeals() {
   const box = $("deals"), my = ++dealSeq;
   renderDealChips();
+  const hit = state.lat !== "" && cachedDeals();
+  if (hit) return showDeals(hit.map((d) => ({ ...d, mine: matchesList(d.p) })));
   const got = await getDepots({ quiet: true }).catch(() => null);
   if (!got) { box.replaceChildren(el("p", { class: "muted small deals-empty" }, "Konum seçince yakınındaki indirimler burada görünür.")); return; }
   box.replaceChildren(el("p", { class: "muted small deals-empty" }, "İndirimler aranıyor…"));
@@ -1209,6 +1226,15 @@ async function loadDeals() {
     } catch { /* bir sayfa düşerse diğerleri gösterilir */ }
   }), 2);
   if (my !== dealSeq) return; // kullanıcı bu arada başka kategori seçti
+  if (deals.length) {
+    const slim = [...deals].sort((a, b) => b.mine - a.mine || b.pct - a.pct).slice(0, 40)
+      .map(({ p, o, pct }) => ({ p: { id: p.id, title: p.title, imageUrl: p.imageUrl }, o, pct }));
+    try { localStorage.setItem(LS_DEALS, JSON.stringify({ at: Date.now(), key: dealsKey(), deals: slim })); } catch { /* kota */ }
+  }
+  showDeals(deals);
+}
+function showDeals(deals) {
+  const box = $("deals");
   deals.sort((a, b) => b.mine - a.mine || b.pct - a.pct); // listendekiler önce, sonra indirim oranı
   const mineN = deals.filter((d) => d.mine).length;
   $("dealNote").textContent = deals.length ? `${deals.length} indirim${mineN ? ` · ${mineN} tanesi listende` : ""}` : "";
@@ -1351,15 +1377,23 @@ function renderHello() {
 }
 // Tarif karuseli: ortadaki kart düz, yandakiler hafif eğik ve aşağıda (yalnızca telefonda, CSS --k / --a kullanır).
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-function tiltCards() {
-  const box = $("recipes"), w = box.clientWidth; if (!w) return;
-  const mid = box.scrollLeft + w / 2;
-  for (const c of box.children) {
-    const k = calm.matches ? 0 : Math.max(-1, Math.min(1, (c.offsetLeft - box.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth));
-    c.style.setProperty("--k", k.toFixed(3)); c.style.setProperty("--a", Math.abs(k).toFixed(3));
+let tiltPos = null; // konumlar bir kez ölçülür; içerik veya genişlik değişince yenilenir
+function tiltCards(measure) {
+  if (measure !== false) tiltPos = null;
+  const box = $("recipes");
+  if (!window.matchMedia("(max-width:699px)").matches) return;
+  if (!tiltPos) {
+    const w = box.clientWidth; if (!w) return;
+    tiltPos = { w, cards: [...box.children].map((c) => ({ c, x: c.offsetLeft - box.offsetLeft + c.offsetWidth / 2, w: c.offsetWidth, k: null })) };
+  }
+  const mid = box.scrollLeft + tiltPos.w / 2;
+  for (const t of tiltPos.cards) {
+    const k = calm.matches ? 0 : +Math.max(-1, Math.min(1, (t.x - mid) / t.w)).toFixed(2);
+    if (k === t.k) continue; // ekrandan uzaktakiler hep ±1 kalır
+    t.k = k; t.c.style.setProperty("--k", k); t.c.style.setProperty("--a", Math.abs(k));
   }
 }
-{ let raf = 0; $("recipes").addEventListener("scroll", () => { raf ||= requestAnimationFrame(() => { raf = 0; tiltCards(); }); }, { passive: true });
+{ let raf = 0; $("recipes").addEventListener("scroll", () => { raf ||= requestAnimationFrame(() => { raf = 0; tiltCards(false); }); }, { passive: true });
   window.addEventListener("resize", tiltCards); }
 document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.go)));
 $("btnHome").addEventListener("click", () => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); setTab("kesfet"); });
@@ -1446,6 +1480,6 @@ renderPkgs(); renderRecipes(); renderList(); renderLocPill();
 if (lastResults) renderResults();
 $("swipeFan").replaceChildren(...["domates", "yumurta", "tavuk göğüs"].map((k) => el("i", {}, photo(ingKey(k), { w: 240, h: 320, fallback: "" }))));
 setTab(state.tab);
-renderMenuCard(); renderCategories(); loadDeals(); renderPantry(); renderSpend();
+renderMenuCard(); whenNear("cats", renderCategories); whenNear("deals", loadDeals); renderPantry(); renderSpend();
 if (state.lat !== "" && !state.locName) reverseName();
 if (!state.profile) openOnb();

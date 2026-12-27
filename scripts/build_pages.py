@@ -21,7 +21,8 @@ CSP = ("default-src 'self'; img-src 'self' https://cdn.marketfiyati.org.tr https
        "worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'")
 HEAD_INJECT = (f'<meta http-equiv="Content-Security-Policy" content="{CSP}">\n'
                '<meta name="referrer" content="no-referrer">\n'
-               '<meta name="us-mode" content="direct">\n')
+               '<meta name="us-mode" content="direct">\n'
+               '<link rel="preconnect" href="https://api.marketfiyati.org.tr" crossorigin>\n')
 
 
 def build(out: Path) -> None:

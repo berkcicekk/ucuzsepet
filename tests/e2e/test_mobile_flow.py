@@ -123,6 +123,7 @@ def test_menu_categories_deals(page):
     onboard(pg, people="1", goal="Ucuz")
     set_location(pg)
 
+    pg.locator("#deals").scroll_into_view_if_needed()  # bölüm ekrana yaklaşınca yüklenir
     pg.wait_for_selector(".deal-card", timeout=15000)
     assert pg.locator(".deal-card .pct").count() > 0
     # Kategori filtresi
@@ -330,3 +331,17 @@ def test_first_run_guide_and_how(page):
     expect(pg.locator("#guide")).to_be_hidden()
     pg.click("#btnHelp"); expect(pg.locator("#guide")).to_be_visible()
     assert pg.errors == []
+
+
+def test_startup_is_light_and_second_visit_cached(page, base_url):
+    """Açılışta ağır fırsat sorguları atılmaz; ikinci açılışta uygulama dosyaları ağdan istenmez, ağ yokken de açılır."""
+    pg = page
+    onboard(pg); set_location(pg)
+    pg.evaluate("navigator.serviceWorker.ready.then(() => 1)")
+    reqs = []
+    pg.on("request", lambda r: reqs.append(r.url))
+    pg.reload(); expect(pg.locator("#hello")).to_be_visible(); pg.wait_for_timeout(800)
+    assert not [u for u in reqs if "/api/category" in u or "/api/categories" in u]
+    pg.context.set_offline(True)
+    pg.reload(); expect(pg.locator("#hello")).to_be_visible(timeout=5000)
+    pg.context.set_offline(False)
