@@ -3,7 +3,6 @@
 
 const $ = (id) => document.getElementById(id);
 const LS_KEY = "ucuzsepet.v2";
-const TOP_N = 10;        // alaka sırasına göre ilk N ürün aday
 const CONCURRENCY = 3;   // aynı anda en fazla 3 arama
 const MAX_ITEMS = 40;
 const RADII = [1, 2, 3, 5, 8, 10];
@@ -706,19 +705,9 @@ $("btnGeo").addEventListener("click", async () => {
 
 // ---------------------------------------------------------------- seçim mantığı
 const cheapest = (p) => p.offers[0]; // backend offers'ı fiyata göre sıralı döndürür
-function mode(arr) {
-  const c = {}; for (const x of arr) if (x) c[x] = (c[x] || 0) + 1;
-  return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-}
-// Varsayım: alaka sırasındaki ilk sonuçlar doğru ürün. İlk 5'in baskın ana kategorisi dışı elenir,
-// sonra baskın birimde (kg/lt/adet) en düşük birim fiyatlı ürün seçilir.
+// Hangi ürünlerin kıyaslanacağı pick.js'te (isim, kategori, işlenmiş ürün, birim, ambalaj boyu).
 function analyze(products, kw) {
-  const mainCat = mode(products.slice(0, 5).map((p) => p.mainCategory));
-  const cands = products.slice(0, TOP_N).filter((p) => !mainCat || p.mainCategory === mainCat);
-  const unit = mode(cands.map((p) => cheapest(p).unit).filter((u) => u !== "?"));
-  const comparable = cands.filter((p) => !unit || cheapest(p).unit === unit);
-  const key = (o) => o.unitPriceValue ?? o.price;
-  comparable.sort((a, b) => key(cheapest(a)) - key(cheapest(b)));
+  const { unit, comparable } = window.UcuzSepetPick.comparableProducts(products, kw || "");
   // Kullanıcı bu kelime için daha önce bir ürün seçtiyse ve hâlâ satılıyorsa onu kullan.
   const remembered = kw && state.picks[kw] ? products.find((p) => p.id === state.picks[kw]) : null;
   if (remembered && !comparable.includes(remembered)) comparable.unshift(remembered);

@@ -1,8 +1,8 @@
 // UcuzSepet service worker: uygulama kabuğunu önbelleğe alır, böylece markette zayıf internette de açılır.
 // API (/api/*) her zaman ağdan gelir; fiyatlar önbellekten gösterilmez (son sonuç zaten localStorage'da).
-const VER = "us-v24";
+const VER = "us-v25";
 // Göreli yollar: hem yerel sunucuda (/) hem GitHub Pages alt yolunda (/ucuzsepet/) çalışır.
-const SHELL = ["./", "static/style.css?v=24", "static/direct.js?v=24", "static/app.js?v=24", "static/manifest.webmanifest", "static/icons/icon-192.png", "static/fonts/inter-latin.woff2", "static/fonts/inter-latin-ext.woff2"];
+const SHELL = ["./", "static/style.css?v=25", "static/direct.js?v=25", "static/pick.js?v=25", "static/app.js?v=25", "static/manifest.webmanifest", "static/icons/icon-192.png", "static/fonts/inter-latin.woff2", "static/fonts/inter-latin-ext.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VER).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
