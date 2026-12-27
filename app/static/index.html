@@ -13,7 +13,7 @@
 <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
 <title>UcuzSepet</title>
-<link rel="stylesheet" href="static/style.css?v=26">
+<link rel="stylesheet" href="static/style.css?v=27">
 </head>
 <body>
 <header class="top">
@@ -29,6 +29,7 @@
   <div data-tab="kesfet">
     <!-- Karşılama bloğu: son sepet varsa tutarı, yoksa davet metnini gösterir (renderHello) -->
     <div id="hello" class="hello"></div>
+    <div id="guide" class="guide" hidden></div>
     <div class="bento">
       <button id="btnSwipe" class="tile t-swipe" type="button">
         <span class="t-tx"><b>Kaydır,<br>listeni kur</b><small>Sağa ekle, sola geç</small></span>
@@ -96,10 +97,10 @@
   <!-- SEPET (sonuç) -->
   <div data-tab="sepet" class="hidden">
     <section id="sepetEmpty" class="empty-state">
-      <div class="es-ic">🧺</div>
-      <h2>Henüz hesaplanmadı</h2>
-      <p class="muted">Listeni hazırla, "En ucuzu bul"a bas. Hangi ürünü hangi marketten alacağın burada görünecek.</p>
-      <button id="btnGoKesfet" class="btn-wide" type="button">Tariflere göz at</button>
+      <img class="es-3d" src="static/img/sepet-3d.webp" alt="" width="560" height="560" loading="lazy">
+      <h2>Sepetin henüz boş</h2>
+      <p class="muted">Önce listeni yap, sonra "En ucuzu bul"a dokun. Neyi hangi marketten alacağın burada görünecek.</p>
+      <button id="btnGoKesfet" class="btn-wide" type="button">Listemi yapmaya başla</button>
     </section>
     <section id="resultsWrap" class="hidden">
       <div class="sec-head"><h2>Sepetin</h2><button id="btnRecalc" class="link" type="button">Yeniden hesapla</button></div>
@@ -112,6 +113,7 @@
       <div id="spend" class="spend"></div>
     </section>
   </div>
+  <button id="btnHelp" class="link help" type="button">Nasıl kullanılır?</button>
   <p class="mono-sm muted foot">Yemek görselleri: Unsplash · Fiyatlar: marketfiyati.org.tr</p>
 </main>
 
@@ -125,20 +127,28 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="coach" class="coach" role="status" hidden><span>Listen hazır. Şimdi "En ucuzu bul"a dokun.</span><button id="coachX" type="button" aria-label="Kapat">✕</button></div>
+
+<dialog id="howDlg" class="sheet tall" aria-labelledby="howTitle">
+  <form method="dialog">
+    <div class="sheet-h"><h3 id="howTitle">Bu fiyatı nasıl bulduk?</h3><button class="x-btn" value="close" aria-label="Kapat">✕</button></div>
+    <div id="howBody"></div>
+  </form>
+</dialog>
 
 <dialog id="locDlg" class="sheet" aria-labelledby="locTitle">
   <form method="dialog">
     <h3 id="locTitle">Konum</h3>
     <p id="locNow" class="loc-now"></p>
-    <button id="btnGeo" class="btn-wide" type="button">📍 Şu anki konumumu kullan</button>
+    <button id="btnGeo" class="btn-wide" type="button">📍 Bulunduğum yeri kullan</button>
     <p id="geoNote" class="muted small"></p>
     <label class="addr">Adres ara
-      <input id="addrQ" type="search" maxlength="60" placeholder="Mahalle, ilçe ya da cadde (ör. Kozlu Zonguldak)" autocomplete="off" enterkeyhint="search">
+      <input id="addrQ" type="search" maxlength="60" placeholder="Mahalle ya da ilçe yaz" autocomplete="off" enterkeyhint="search">
     </label>
     <ul id="addrRes" class="addr-res" aria-live="polite"></ul>
-    <p class="label">Yarıçap</p>
+    <p class="label">Ne kadar uzağa gidersin?</p>
     <div id="radius" class="seg"></div>
-    <p class="label">Marketlerim</p>
+    <p class="label">Hangi marketler olsun?</p>
     <div id="chains" class="chips sel"></div>
     <details class="manual">
       <summary>Koordinatı elle gir</summary>
@@ -191,10 +201,13 @@
 <dialog id="onbDlg" class="onb-full" aria-labelledby="onbTitle">
   <form method="dialog" id="onbForm">
     <section class="onb-step" data-step="0">
-      <div class="pill-sm">Hoş geldin</div>
-      <h1 id="onbTitle" class="logo"><img class="logo-ic" src="static/icons/logo-96.png" alt="" width="32" height="32">ucuzsepet</h1>
-      <p class="onb-sub">Haftanın yemeklerini seç,<br>yakınındaki en ucuz marketi bir dakikada bul.</p>
-      <div id="onbShow" class="showcase" aria-hidden="true"></div>
+      <img class="wl-img" src="static/img/sepet-3d.webp" alt="" width="560" height="560">
+      <h1 id="onbTitle" class="wl-h">En ucuz sepeti biz buluruz</h1>
+      <ol class="how">
+        <li><b>1</b>Alacaklarını seç</li>
+        <li><b>2</b>Nerede olduğunu söyle</li>
+        <li><b>3</b>En ucuz marketi gör</li>
+      </ol>
     </section>
     <section class="onb-step" data-step="1">
       <h2 class="onb-h">Kaç kişisiniz?</h2>
@@ -285,8 +298,8 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=26"></script>
-<script src="static/pick.js?v=26"></script>
-<script src="static/app.js?v=26"></script>
+<script src="static/direct.js?v=27"></script>
+<script src="static/pick.js?v=27"></script>
+<script src="static/app.js?v=27"></script>
 </body>
 </html>

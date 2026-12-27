@@ -209,7 +209,7 @@ function loadResults() {
 }
 
 function loadState() {
-  const def = { items: [], custom: [], plan: [], chains: [], lat: "", lng: "", locName: "", distance: 3, profile: null, picks: {}, history: [], tab: "kesfet" };
+  const def = { items: [], custom: [], plan: [], chains: [], lat: "", lng: "", locName: "", distance: 3, profile: null, picks: {}, history: [], tab: "kesfet", spend: [], pantry: [], menu: null, guide: null, coach: true };
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
     return {
@@ -226,6 +226,8 @@ function loadState() {
       picks: s.picks && typeof s.picks === "object" ? Object.fromEntries(Object.entries(s.picks).filter(([k, v]) => typeof v === "string" && v.length <= 16).slice(-200)) : {},
       history: Array.isArray(s.history) ? s.history.filter((x) => typeof x === "string" && x.length <= 60).slice(-60) : [], // öneri listesi için
       tab: ["kesfet", "liste", "sepet"].includes(s.tab) ? s.tab : "kesfet",
+      guide: typeof s.guide === "boolean" ? s.guide : null, // null: ilk hesaba kadar göster
+      coach: s.coach !== false,
       spend: Array.isArray(s.spend) ? s.spend.filter((x) => x && Number.isFinite(x.at) && Number.isFinite(x.total)).slice(-200) : [],
       pantry: Array.isArray(s.pantry) ? s.pantry.filter((x) => typeof x === "string" && x.length <= 60).slice(0, 80) : [],
       menu: s.menu && Array.isArray(s.menu.rows) && s.menu.rows.every((r) => RECIPES.some((x) => x.id === r.id)) ? s.menu : null,
@@ -264,6 +266,11 @@ function toast(msg, ms = 2500, action) {
   t.classList.add("show");
   clearTimeout(toastT); if (ms) toastT = setTimeout(() => t.classList.remove("show"), action ? Math.max(ms, 5000) : ms);
 }
+function svg(path) {
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", path); s.append(p); return s;
+}
+const trashIcon = () => svg("M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5");
 // Silme/temizleme işlemleri anlık geri alınabilsin: önceki durumu sakla, toast'tan geri yükle.
 function undoable(msg, mutate) {
   const snap = JSON.stringify({ items: state.items, plan: state.plan });
@@ -317,10 +324,10 @@ function renderList() {
       el("button", { type: "button", class: "nm", "aria-pressed": String(!!it.done), title: "Aldım olarak işaretle",
         onclick: () => { it.done = !it.done; save(); renderList(); } }, it.done ? "✓ " + it.name : it.name),
       el("div", { class: "step" },
-        el("button", { type: "button", "aria-label": "Azalt", onclick: () => set(it.qty - 1) }, "−"),
+        it.qty > 1 ? el("button", { type: "button", "aria-label": `${it.name} azalt`, onclick: () => set(it.qty - 1) }, "−")
+          : el("button", { type: "button", class: "del-1", "aria-label": `${it.name} sil`, onclick: () => set(0) }, trashIcon()),
         el("span", {}, it.qty),
-        el("button", { type: "button", "aria-label": "Arttır", onclick: () => set(it.qty + 1) }, "+")),
-      el("button", { type: "button", class: "x", "aria-label": "Sil", onclick: () => set(0) }, "✕")));
+        el("button", { type: "button", "aria-label": "Arttır", onclick: () => set(it.qty + 1) }, "+"))));
   });
   $("empty").classList.toggle("hidden", state.items.length > 0);
   renderPlan();
@@ -333,7 +340,7 @@ function renderList() {
   $("doneInfo").textContent = done ? `${done}/${n} alındı` : "";
   $("btnUncheck").classList.toggle("hidden", !done);
   $("btnToPantry").classList.toggle("hidden", !done);
-  renderSuggestions();
+  renderSuggestions(); renderGuide();
 }
 // Ekleme kutusu için öneriler: bilinen malzemeler + paket/tarif kalemleri + daha önce eklenenler.
 function renderSuggestions() {
@@ -691,7 +698,13 @@ $("btnManual").addEventListener("click", () => {
   if (!(lat >= 35.5 && lat <= 42.5 && lng >= 25.5 && lng <= 45)) return toast("Koordinat Türkiye sınırları içinde olmalı.");
   setLocation(lat, lng); toast("Konum kaydedildi");
 });
-$("locDlg").addEventListener("close", () => renderLocPill());
+let pendingFind = false; // "En ucuzu bul"a basıldı ama konum yoktu: konum seçilince arama kendiliğinden sürer
+$("locDlg").addEventListener("close", () => {
+  renderLocPill(); renderGuide();
+  const go = pendingFind && state.lat !== ""; pendingFind = false;
+  $("geoNote").textContent = "";
+  if (go) findCheapest();
+});
 
 function getGeo() {
   return new Promise((res, rej) => {
@@ -730,7 +743,12 @@ async function getDepots({ quiet = false } = {}) {
   if (state.lat === "" || state.lng === "") {
     if (quiet) return null;
     try { const g = await getGeo(); setLocation(g.lat, g.lng); }
-    catch (e) { toast(e.message, 4000); $("btnLoc").click(); return null; }
+    catch {
+      pendingFind = state.items.length > 0;
+      $("btnLoc").click();
+      $("geoNote").textContent = "Yakınındaki marketlere bakabilmemiz için mahalleni yaz ve listeden seç.";
+      return null;
+    }
   }
   const loc = { latitude: +state.lat, longitude: +state.lng, distance: state.distance };
   const key = JSON.stringify(loc);
@@ -738,7 +756,7 @@ async function getDepots({ quiet = false } = {}) {
   // Marketlerim filtresi: sadece seçili zincirlerin şubeleri (ShopIt tarzı).
   const depots = state.chains.length ? depotCache.depots.filter((d) => state.chains.includes(d.market)) : depotCache.depots;
   if (!depots.length) {
-    if (!quiet) toast(state.chains.length ? "Seçili marketlerin yakında şubesi yok." : "Bu yarıçapta market yok, yarıçapı büyüt.", 4000);
+    if (!quiet) toast(state.chains.length ? "Seçili marketlerin yakında şubesi yok." : "Bu mesafede market yok, mesafeyi artır.", 4000);
     return null;
   }
   return { loc, depots };
@@ -778,15 +796,19 @@ function renderResults() { renderSummary(); renderItems(); }
 
 // "Bölmek değer mi?": tüm listeyi tek şubeden almak ile en ucuz yerlerden bölmek arasındaki fark.
 // Tek şube maliyeti: o şubede her kalem için karşılaştırılabilir ürünler içindeki en ucuz teklif.
+const eqCost = (r, o) => {
+  const c = cheapest(r.pick);
+  return (o.unitPriceValue > 0 && c.unitPriceValue > 0 && o.unit === c.unit ? o.unitPriceValue * (c.price / c.unitPriceValue) : o.price) * r.item.qty;
+};
 function splitAdvice(ok, storeList, total) {
   if (storeList.length < 2 || !ok.length) return null;
   const depots = {};
   for (const r of ok) {
     const best = {};
-    for (const p of r.comparable) for (const o of p.offers) if (!best[o.depotId] || o.price < best[o.depotId].price) best[o.depotId] = o;
+    for (const p of r.comparable) for (const o of p.offers) if (!best[o.depotId] || eqCost(r, o) < eqCost(r, best[o.depotId])) best[o.depotId] = o;
     for (const [id, o] of Object.entries(best)) {
       const d = (depots[id] ||= { id, market: o.market, name: o.depotName, cost: 0, n: 0 });
-      d.cost += o.price * r.item.qty; d.n++;
+      d.cost += eqCost(r, o); d.n++;
     }
   }
   const full = Object.values(depots).filter((d) => d.n === ok.length).sort((a, b) => a.cost - b.cost)[0];
@@ -891,15 +913,6 @@ function renderSummary() {
   }
   const storeList = Object.values(stores).sort((a, b) => b.lines.length - a.lines.length || b.cost - a.cost);
 
-  // Tek zincirden alırsan (tahmini): her zincirde her kalem için en düşük birim fiyatlı eşdeğer ürün.
-  const chains = {};
-  for (const r of ok) for (const p of r.comparable) for (const o of p.offers) {
-    const c = (chains[o.market] ||= {}), k = o.unitPriceValue ?? o.price, prev = c[r.item.name];
-    if (!prev || k < prev.k) c[r.item.name] = { k, cost: o.price * r.item.qty };
-  }
-  const chainRows = Object.entries(chains).map(([m, c]) => ({ m, n: Object.keys(c).length, cost: Object.values(c).reduce((s, x) => s + x.cost, 0) }))
-    .sort((a, b) => b.n - a.n || a.cost - b.cost);
-
   const budget = state.profile?.budget;
   const diff = budget ? budget - total : null;
 
@@ -922,12 +935,14 @@ function renderSummary() {
     el("div", { class: "hero" },
       el("div", { class: "lbl" }, "En ucuz toplam"),
       el("div", { class: "big" }, tl(total)),
-      el("div", { class: "meta" }, `${storeList.length} şube · ${ok.length} ürün${oldest ? " · fiyat verisi: " + oldest : ""}`),
+      el("div", { class: "meta" }, `${ok.length} ürün, ${storeList.length} market`),
       lastAt ? el("div", { class: "meta" }, `Hesaplandı: ${ago(lastAt)}${staleNote()}`) : null,
       saved > 0.5 ? el("div", { class: "saved" }, `Aynı ürünlerin en pahalı şubesine göre ${tl(saved)} daha ucuz`) : null,
       budget ? el("div", { class: "budget" + (diff < 0 ? " over" : "") },
         el("div", { class: "bar" }, el("i", { style: `width:${Math.min(100, (total / budget) * 100).toFixed(1)}%` })),
         el("span", {}, diff >= 0 ? `Bütçe ${tl(budget)} · ${tl(diff)} kaldı` : `Bütçeyi ${tl(-diff)} aşıyor`)) : null),
+    el("button", { type: "button", class: "how-btn", onclick: openHow },
+      svg("M5 20V11M12 20V4M19 20v-6"), "Bu fiyatı nasıl bulduk?", el("i", { "aria-hidden": "true" }, "›")),
     advice, route,
     el("button", { type: "button", class: "btn-wide share", onclick: () => shareResult(storeList, total) }, "Listeyi paylaş"),
     missing ? el("p", { class: "warn" }, `${missing} ürün bulunamadı, toplama dahil değil.`) : null,
@@ -947,11 +962,6 @@ function renderSummary() {
         el("span", {}, `${r.emo} ${r.name} · ${pl.servings}p`),
         el("span", {}, miss === r.ings.length ? "?" : `${tl(cost)} · porsiyon ${tl(cost / pl.servings)}${miss ? " +" : ""}`)))),
       el("p", { class: "it-sub" }, "Tahmini: paketin sadece tarifte kullanılan kısmı hesaplanır. \"+\" bazı malzemeler bulunamadı demek.")) : null,
-    chainRows.length ? el("details", { class: "box" },
-      el("summary", {}, el("span", {}, "Tek marketten alsam?"), el("span", { class: "it-sub" }, "tahmini")),
-      el("div", { class: "inner" },
-        el("table", {}, ...chainRows.map((x) => el("tr", {}, el("td", {}, badge(x.m)), el("td", {}, `${x.n}/${ok.length} ürün`), el("td", { class: "r" }, tl(x.cost))))),
-        el("p", { class: "it-sub" }, "Aynı birimdeki ürünler eşdeğer sayılır. Eksik ürünü olan zincirin tutarı sadece bulunanları kapsar."))) : null,
   ].filter(Boolean)); // replaceChildren null'ı "null" metni olarak basar
 }
 
@@ -1072,35 +1082,17 @@ function renderOnb() {
   document.querySelectorAll("#onbDlg .onb-step").forEach((sec) => sec.classList.toggle("on", +sec.dataset.step === onbStep));
   $("onbDots").replaceChildren(...Array.from({ length: ONB_STEPS }, (_, i) => el("i", { class: i === onbStep ? "on" : "" })));
   const ok = [true, PEOPLE.includes(draft.people), draft.freq in FREQS, draft.goal in GOALS][onbStep];
+  $("onbDlg").dataset.step = String(onbStep);
   $("onbNext").disabled = !ok;
   $("onbNext").textContent = onbStep === 0 ? "Başla" : onbStep === ONB_STEPS - 1 ? "Bitir" : "Devam";
   $("onbBack").classList.toggle("hidden", onbStep === 0);
   $("onbSkip").classList.toggle("hidden", !state.profile);
 }
-// TapCook tarzı vitrin: ortada tarif kartı, yanlarda liste ve plan önizlemesi (gerçek tarif verisinden).
-function renderShowcase() {
-  const r = RECIPES.find((x) => x.id === "tavuk-sote");
-  const row = (key, name, sub) => el("div", { class: "ph-row" }, el("span", { class: "ph-dot" }, photo(key, { w: 80, h: 80, fallback: name[0] })),
-    el("span", {}, name), sub ? el("small", {}, sub) : null);
-  const left = el("div", { class: "phone side l" }, el("div", { class: "notch" }), el("div", { class: "ph-h" }, "Bu hafta"),
-    ...["menemen", "mercimek", "kremali-tavuk", "yulaf-lapasi"].map((id) => { const x = RECIPES.find((y) => y.id === id); return row(id, x.name, `${x.mins} dk`); }));
-  const right = el("div", { class: "phone side r" }, el("div", { class: "notch" }), el("div", { class: "ph-h" }, "Liste"),
-    ...["tavuk göğüs", "yumurta", "domates", "yoğurt", "makarna"].map((k) => row(k, k)));
-  const center = el("div", { class: "phone mid" }, el("div", { class: "notch" }),
-    el("div", { class: "ph-img" }, photo(r.id, { w: 500, h: 420, fallback: r.emo })),
-    el("div", { class: "ph-body" },
-      el("b", { class: "ph-title" }, r.name),
-      el("small", {}, "Hazırlık"), el("div", { class: "ph-big" }, `${r.mins} dk`),
-      el("div", { class: "ph-stats" }, ...[["Zorluk", r.diff], ["Malzeme", r.ings.length]].map(([k, v]) => el("div", {}, el("small", {}, k), el("b", {}, String(v))))),
-      el("small", {}, "Malzemeler"),
-      el("div", { class: "ph-ings" }, ...r.ings.map(([n]) => el("span", {}, photo(ingKey(n), { w: 80, h: 80, fallback: n[0] }))))));
-  $("onbShow").replaceChildren(left, right, center);
-}
 function openOnb() {
   Object.assign(draft, state.profile || { people: 1, freq: null, goal: null, budget: null });
   $("onbBudget").value = draft.budget ?? "";
   onbStep = state.profile ? 1 : 0; // profili düzenlerken karşılama ekranı atlanır
-  renderShowcase(); renderOnb(); $("onbDlg").showModal();
+  renderOnb(); $("onbDlg").showModal();
 }
 $("onbNext").addEventListener("click", () => {
   if (onbStep < ONB_STEPS - 1) { onbStep++; renderOnb(); return; }
@@ -1117,7 +1109,8 @@ $("onbDlg").addEventListener("close", () => {
   // Varsayım: günlük alışveriş yakında yapılır (2 km), haftalık için daha geniş alan (5 km). Sadece ilk kurulumda.
   if (first) { state.distance = state.profile.freq === "d" ? 2 : 5; depotCache = null; }
   save(); renderPkgs(); renderRecipes(); renderLocPill();
-  toast(first ? "Hazır! Sana uygun tarifler en üstte." : "Profil güncellendi");
+  renderGuide();
+  if (!first) toast("Profil güncellendi"); // ilk girişte rehber zaten ne yapılacağını söylüyor
 });
 $("btnProfile").addEventListener("click", openOnb);
 
@@ -1342,6 +1335,7 @@ function setTab(t) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     m.dataset.base ||= m.content; m.content = t === "kesfet" ? "#00693f" : m.dataset.base;
   });
+  renderGuide();
   if (t === "kesfet") { renderHello(); requestAnimationFrame(tiltCards); }
   window.scrollTo({ top: 0 });
 }
@@ -1349,7 +1343,7 @@ function setTab(t) {
 function renderHello() {
   const h = new Date().getHours(), last = state.spend[state.spend.length - 1];
   const greet = h < 5 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
-  $("hello").replaceChildren(...(last
+  $("hello").replaceChildren(el("img", { class: "h-3d", src: "static/img/sepet-3d.webp", alt: "", width: 560, height: 560 }), ...(last
     ? [el("p", {}, `${greet}, son sepetin`),
        el("button", { type: "button", class: "h-num", "aria-label": `Son sepet ${tl(last.total)}, aç`, onclick: () => setTab("sepet") }, tl(last.total)),
        el("p", {}, ago(last.at))]
@@ -1369,7 +1363,74 @@ function tiltCards() {
   window.addEventListener("resize", tiltCards); }
 document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.go)));
 $("btnHome").addEventListener("click", () => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); setTab("kesfet"); });
-$("btnGoKesfet").addEventListener("click", () => setTab("kesfet"));
+$("btnGoKesfet").addEventListener("click", () => (state.items.length ? setTab("liste") : openSwipe("Senin için ürünler", swipePool())));
+$("btnHelp").addEventListener("click", () => { state.guide = true; state.coach = true; setTab("kesfet"); renderGuide(); });
+$("coachX").addEventListener("click", () => { state.coach = false; save(); renderGuide(); });
+
+// ---------------------------------------------------------------- başlangıç rehberi
+// İlk hesaba kadar Keşfet'in başında durur; hangi adımda olduğunu kullanıcının gerçek durumundan okur.
+function renderGuide() {
+  const box = $("guide"), did = [state.items.length > 0, state.lat !== "", !!lastResults];
+  const show = !!state.profile && (state.guide === true || (state.guide !== false && !state.spend.length));
+  box.hidden = !show;
+  $("coach").hidden = !(state.coach && state.profile && state.items.length && !lastResults && !state.spend.length && state.tab === "liste");
+  if (!show) return;
+  const now = did.indexOf(false);
+  const steps = [
+    ["Listeni yap", did[0] ? `${state.items.length} ürün seçtin` : "Kaydırarak kolayca seç", () => (did[0] ? setTab("liste") : openSwipe("Senin için ürünler", swipePool()))],
+    ["Konumunu seç", did[1] ? (state.locName || "Seçildi") : "Yakınındaki marketlere bakalım", () => $("btnLoc").click()],
+    ["En ucuzu bul", did[2] ? "Sepetin hazır, dokun ve gör" : "Fiyatları biz karşılaştırırız", () => (did[2] ? setTab("sepet") : findCheapest())],
+  ];
+  box.replaceChildren(
+    el("div", { class: "g-h" }, el("h2", {}, "3 adımda ucuz sepet"),
+      el("button", { type: "button", class: "link", onclick: () => { state.guide = false; save(); renderGuide(); } }, "Gizle")),
+    el("ol", {}, ...steps.map(([t, sub, fn], i) => el("li", {},
+      el("button", { type: "button", class: "g-step" + (did[i] ? " ok" : i === now ? " now" : ""), onclick: fn, "aria-current": i === now ? "step" : null },
+        el("b", {}, did[i] ? "✓" : String(i + 1)), el("span", {}, el("strong", {}, t), el("small", {}, sub)), el("i", { "aria-hidden": "true" }, "›"))))));
+}
+
+// ---------------------------------------------------------------- "Bu fiyatı nasıl bulduk?"
+// Paket boyları farklı olduğundan kıyas birim fiyatla (kg/lt/adet) yapılır; tablo da aynı ölçütü gösterir.
+const UNIT_NAME = { kg: "1 kilosu", lt: "1 litresi", l: "1 litresi", adet: "1 adedi" };
+function openHow() {
+  const ok = (lastResults || []).filter((r) => r.pick); if (!ok.length) return;
+  const total = ok.reduce((s, r) => s + cheapest(r.pick).price * r.item.qty, 0);
+  const chains = {}, depots = new Set(); let newest = null;
+  const rows = ok.map((r) => {
+    const pick = cheapest(r.pick), cells = {}, byUnit = pick.unitPriceValue > 0 && pick.unit in UNIT_NAME;
+    for (const p of [r.pick, ...r.comparable]) for (const o of p.offers) {
+      depots.add(o.depotId); if (o.indexTime && (!newest || o.indexTime > newest)) newest = o.indexTime;
+      if (byUnit && !(o.unit === pick.unit && o.unitPriceValue > 0)) continue;
+      if (!cells[o.market] || eqCost(r, o) < eqCost(r, cells[o.market])) cells[o.market] = o;
+    }
+    cells[pick.market] = pick; // tabloda her zaman gerçekten seçilen ürün görünsün
+    for (const [m, o] of Object.entries(cells)) { const c = (chains[m] ||= { m, n: 0, cost: 0 }); c.n++; c.cost += eqCost(r, o); }
+    return { r, pick, cells, byUnit };
+  });
+  const cols = Object.values(chains).sort((a, b) => b.n - a.n || a.cost - b.cost);
+  const full = cols.filter((c) => c.n === ok.length), part = cols.length - full.length;
+  const max = Math.max(total, ...full.map((c) => c.cost));
+  const bar = (name, cost, us) => el("li", { class: us ? "us" : "", style: `--w:${((cost / max) * 100).toFixed(1)}%` },
+    el("div", {}, el("span", {}, name), el("b", {}, (us ? "" : "≈ ") + tl(cost))), el("i", { "aria-hidden": "true" }));
+  const short = (n) => n.toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  $("howBody").replaceChildren(...[
+    el("p", { class: "hw-lead" }, `${depots.size} markette ${ok.length} ürününün fiyatına baktık. Paket boyları farklı olduğu için kilo ya da litre fiyatlarını karşılaştırıp en ucuzunu seçtik.`),
+    el("h4", {}, "Hepsini tek yerden alsaydın"),
+    el("ul", { class: "bars" }, bar("Senin sepetin", total, true), ...full.map((c) => bar(`Hepsi ${MARKET_LABEL[c.m] || c.m}`, c.cost))),
+    part ? el("p", { class: "it-sub" }, `${full.length ? "Diğer" : ""} ${part} zincirde ürünlerin hepsi bulunmadığı için toplamları gösterilmiyor.`.trim()) : null,
+    el("h4", {}, "Ürün ürün fiyatlar"),
+    el("div", { class: "pt-wrap", tabindex: "0", role: "region", "aria-label": "Fiyat karşılaştırma tablosu" }, el("table", { class: "pt" },
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Ürün"), ...cols.map((c) => el("th", { scope: "col" }, badge(c.m))))),
+      el("tbody", {}, ...rows.map(({ r, pick, cells, byUnit }) => el("tr", {},
+        el("th", { scope: "row" }, r.item.name.charAt(0).toLocaleUpperCase("tr-TR") + r.item.name.slice(1), el("small", {}, byUnit ? UNIT_NAME[pick.unit] : "paketi")),
+        ...cols.map((c) => { const o = cells[c.m]; if (!o) return el("td", { class: "none" }, "yok");
+          const v = "₺" + short(byUnit ? o.unitPriceValue : o.price);
+          return el("td", { class: o === pick ? "win" : "" }, o === pick ? el("b", {}, v) : v); })))))),
+    el("p", { class: "pt-key" }, "Senin için seçtiğimiz fiyat"),
+    el("p", { class: "it-sub" }, `Fiyatlar marketfiyati.org.tr'den alınıyor${newest ? `, son güncelleme ${newest}` : ""}. Kasada küçük farklar olabilir.`),
+  ].filter(Boolean));
+  $("howDlg").showModal();
+}
 $("btnRecalc").addEventListener("click", findCheapest);
 
 // ---------------------------------------------------------------- init

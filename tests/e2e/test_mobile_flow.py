@@ -91,7 +91,7 @@ def test_full_flow(page):
     expect(pg.locator("#list li")).to_have_count(4)
 
     # Silme + geri al
-    pg.locator("#list li .x").first.click(); expect(pg.locator("#list li")).to_have_count(3)
+    pg.locator("#list li .del-1").first.click(); expect(pg.locator("#list li")).to_have_count(3)
     pg.click(".toast-act"); expect(pg.locator("#list li")).to_have_count(4)
 
     set_location(pg)
@@ -290,4 +290,43 @@ def test_reset_and_logo_home(page):
     pg.click('.tabbar button[data-go="sepet"]'); expect(pg.locator("#sepetEmpty")).to_be_visible()
     pg.click("#btnHome")
     expect(pg.locator("#hello")).to_be_visible()
+    assert pg.errors == []
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_onboarding_selection_visible(base_url, scheme):
+    """Seçilen kutu her iki temada da diğerlerinden farklı zeminde ve ✓ ile görünür."""
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme).new_page()
+        pg.goto(base_url); pg.click("#onbNext")
+        pg.click('.people button:has-text("3")')
+        bg = "e => getComputedStyle(e).backgroundColor"
+        on = pg.locator(".people button.on"); expect(on).to_have_count(1); expect(on).to_have_attribute("aria-pressed", "true")
+        expect(on).to_have_css("background-color", "rgb(200, 245, 66)")
+        assert pg.locator(".people button:not(.on)").first.evaluate(bg) != "rgb(200, 245, 66)"
+        assert "✓" in on.evaluate("e => getComputedStyle(e, '::after').content")
+        b.close()
+
+
+def test_first_run_guide_and_how(page):
+    """İlk giriş: rehber adım adım ilerler, konum seçilince arama sürer, fiyat tablosu açılır; sonra rehber kapanır."""
+    pg = page
+    onboard(pg)
+    expect(pg.locator("#guide .g-step.now")).to_contain_text("Listeni yap")
+    pg.click('#recipes .rcard:has-text("Tavuk sote")'); pg.click("#rcAdd")
+    expect(pg.locator("#guide .g-step.now")).to_contain_text("Konumunu seç")
+    pg.click("#guide .g-step >> nth=2")                 # konumsuz "En ucuzu bul" -> konum penceresi
+    expect(pg.locator("#locDlg")).to_be_visible()
+    pg.fill("#addrQ", "İncivez"); pg.click(".addr-res button >> nth=0"); pg.click("#locDlg .cta")
+    pg.wait_for_selector('[data-tab="sepet"] .hero', timeout=20000)   # arama kendiliğinden sürdü
+    pg.click(".how-btn")
+    expect(pg.locator("#howDlg .pt tbody tr")).to_have_count(4)
+    expect(pg.locator("#howDlg .pt td.win")).to_have_count(4)          # her satırda tek seçim
+    money = lambda t: float(t.replace("≈", "").replace("₺", "").replace(".", "").replace(",", ".").strip())
+    vals = [money(x) for x in pg.locator("#howDlg .bars b").all_inner_texts()]
+    assert vals[0] == min(vals)                                        # bizim sepet en ucuz
+    pg.click("#howDlg .x-btn"); pg.click('.tabbar button[data-go="kesfet"]')
+    expect(pg.locator("#guide")).to_be_hidden()
+    pg.click("#btnHelp"); expect(pg.locator("#guide")).to_be_visible()
     assert pg.errors == []
