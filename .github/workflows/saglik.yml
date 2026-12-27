@@ -1,0 +1,35 @@
+name: Sağlık verisi
+on:
+  schedule:
+    - cron: "17 3 * * 1"   # haftada bir, Pazartesi
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/saglik_veri.py, .github/workflows/saglik.yml]
+
+permissions:
+  contents: write   # yalnızca veri dosyasını commit'lemek için
+  actions: write    # Pages yayınını tetiklemek için
+
+concurrency:
+  group: saglik
+
+jobs:
+  veri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/saglik_veri.py
+      - name: Değiştiyse kaydet ve yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add app/static/data
+          git diff --cached --quiet && exit 0
+          git -c user.name=berkcicekk -c user.email=berkcicekk@users.noreply.github.com commit -q -m "Sağlık verisi güncellendi (Open Food Facts)"
+          git pull -q --rebase origin main && git push -q origin HEAD:main
+          gh workflow run pages.yml --ref main
