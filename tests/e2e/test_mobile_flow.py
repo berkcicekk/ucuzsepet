@@ -254,3 +254,19 @@ def test_swipe_builds_list(page):
     _drag(pg, 40)
     pg.wait_for_timeout(400)
     expect(pg.locator("#swProg")).to_contain_text("1 /")
+
+
+def test_dock_and_hello(page):
+    """Alt menüde boş listede arama butonu yok; ürün eklenince gelir. Sekme değişince sayfa görünür kalır."""
+    pg = page
+    onboard(pg)
+    expect(pg.locator("#hello h1")).to_be_visible()
+    expect(pg.locator("#btnFind")).to_be_hidden()
+    pg.click('#recipes .rcard:has-text("Tavuk sote")'); pg.click("#rcAdd")
+    expect(pg.locator("#btnFind")).to_be_visible()
+    for tab in ("liste", "sepet", "kesfet"):
+        pg.click(f'.tabbar button[data-go="{tab}"]')
+        expect(pg.locator(f'main [data-tab="{tab}"]')).to_be_visible()
+    assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")  # yatay taşma yok
+    pg.click("#btnPantry2"); expect(pg.locator("#pantryDlg")).to_be_visible()
+    assert pg.errors == []

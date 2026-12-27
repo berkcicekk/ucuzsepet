@@ -326,7 +326,9 @@ function renderList() {
   $("empty").classList.toggle("hidden", state.items.length > 0);
   renderPlan();
   const n = state.items.length, done = state.items.filter((i) => i.done).length;
-  $("btnFind").textContent = n ? `En ucuzu bul · ${n} ürün` : "En ucuzu bul";
+  // Telefonda dar menüde sayı gizlenir (Liste rozeti zaten gösterir), geniş ekranda görünür.
+  $("btnFind").replaceChildren("En ucuzu bul", ...(n ? [el("span", { class: "n" }, ` · ${n} ürün`)] : []));
+  document.body.classList.toggle("no-items", !n);
   $("listCount").textContent = n ? String(n) : "";
   $("listCount").classList.toggle("hidden", !n);
   $("doneInfo").textContent = done ? `${done}/${n} alındı` : "";
@@ -564,6 +566,7 @@ function renderRecipes() {
       el("div", { class: "rc-meta" }, el("span", {}, `${r.mins} dk`), el("span", {}, r.diff), el("span", {}, `${r.ings.length} malzeme`))))));
   // Geniş ekranda ızgara ilk 8 tarifi gösterir (CSS); fazlası varsa "Tümünü gör". Mobilde yatay şerit olduğu için buton gizli.
   $("recipes").classList.toggle("all", recipesAll);
+  requestAnimationFrame(tiltCards);
   const more = $("recipeMore");
   more.hidden = list.length <= 8;
   more.textContent = recipesAll ? "Daha az göster" : `Tümünü gör (${list.length})`;
@@ -1305,6 +1308,7 @@ function renderMenuCard() {
 // ---------------------------------------------------------------- kiler (#8)
 const STAPLES = ["ayçiçek yağı", "zeytinyağı", "domates salçası", "pirinç", "makarna", "bulgur", "kırmızı mercimek", "soğan", "tereyağı", "yumurta", "süt", "çay", "bal"];
 function renderPantry() {
+  $("pantryBig").textContent = String(state.pantry.length);
   $("pantryCount").textContent = state.pantry.length ? `Evdekiler (${state.pantry.length})` : "Evdekiler";
   if (!$("pantryDlg").open) return;
   $("pantryList").replaceChildren(...(state.pantry.length ? state.pantry.map((n) => el("span", { class: "chip" },
@@ -1319,7 +1323,7 @@ function addPantry(name) {
   if (n.length < 2 || state.pantry.includes(n)) return;
   state.pantry = [...state.pantry, n].slice(0, 80); save(); renderPantry();
 }
-$("btnPantry").addEventListener("click", () => { $("pantryDlg").showModal(); renderPantry(); });
+for (const id of ["btnPantry", "btnPantry2"]) $(id).addEventListener("click", () => { $("pantryDlg").showModal(); renderPantry(); });
 $("pantryForm").addEventListener("submit", (e) => { e.preventDefault(); addPantry($("pantryIn").value); $("pantryIn").value = ""; });
 // Listedeki işaretli ("aldım") ürünleri kilere taşı: alışveriş bitince evde olanlar güncellenir.
 $("btnToPantry").addEventListener("click", () => {
@@ -1337,8 +1341,35 @@ function setTab(t) {
   $("btnFind").classList.toggle("hidden", t === "sepet" && !!lastResults);
   $("sepetEmpty").classList.toggle("hidden", !!lastResults);
   $("resultsWrap").classList.toggle("hidden", !lastResults);
+  document.body.dataset.view = t; // Keşfet'te üst bar marka renginde
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    m.dataset.base ||= m.content; m.content = t === "kesfet" ? "#00693f" : m.dataset.base;
+  });
+  if (t === "kesfet") { renderHello(); requestAnimationFrame(tiltCards); }
   window.scrollTo({ top: 0 });
 }
+// Karşılama: hesaplanmış sepet varsa gerçek tutarı, yoksa davet metni.
+function renderHello() {
+  const h = new Date().getHours(), last = state.spend[state.spend.length - 1];
+  const greet = h < 5 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
+  $("hello").replaceChildren(...(last
+    ? [el("p", {}, `${greet}, son sepetin`),
+       el("button", { type: "button", class: "h-num", "aria-label": `Son sepet ${tl(last.total)}, aç`, onclick: () => setTab("sepet") }, tl(last.total)),
+       el("p", {}, ago(last.at))]
+    : [el("p", {}, greet), el("h1", {}, "Bugün ucuza ne pişirsek?")]));
+}
+// Tarif karuseli: ortadaki kart düz, yandakiler hafif eğik ve aşağıda (yalnızca telefonda, CSS --k / --a kullanır).
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+function tiltCards() {
+  const box = $("recipes"), w = box.clientWidth; if (!w) return;
+  const mid = box.scrollLeft + w / 2;
+  for (const c of box.children) {
+    const k = calm.matches ? 0 : Math.max(-1, Math.min(1, (c.offsetLeft - box.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth));
+    c.style.setProperty("--k", k.toFixed(3)); c.style.setProperty("--a", Math.abs(k).toFixed(3));
+  }
+}
+{ let raf = 0; $("recipes").addEventListener("scroll", () => { raf ||= requestAnimationFrame(() => { raf = 0; tiltCards(); }); }, { passive: true });
+  window.addEventListener("resize", tiltCards); }
 document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.go)));
 $("btnGoKesfet").addEventListener("click", () => setTab("kesfet"));
 $("btnRecalc").addEventListener("click", findCheapest);
@@ -1354,6 +1385,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWor
 loadResults();
 renderPkgs(); renderRecipes(); renderList(); renderLocPill();
 if (lastResults) renderResults();
+$("swipeFan").replaceChildren(...["domates", "yumurta", "tavuk göğüs"].map((k) => el("i", {}, photo(ingKey(k), { w: 240, h: 320, fallback: "" }))));
 setTab(state.tab);
 renderMenuCard(); renderCategories(); loadDeals(); renderPantry(); renderSpend();
 if (state.lat !== "" && !state.locName) reverseName();

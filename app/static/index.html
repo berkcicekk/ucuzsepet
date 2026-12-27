@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d0b" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UcuzSepet">
@@ -13,7 +13,7 @@
 <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
 <title>UcuzSepet</title>
-<link rel="stylesheet" href="static/style.css?v=23">
+<link rel="stylesheet" href="static/style.css?v=24">
 </head>
 <body>
 <header class="top">
@@ -27,24 +27,30 @@
 <main>
   <!-- KEŞFET -->
   <div data-tab="kesfet">
-    <button id="btnMenu" class="menu-card" type="button">
-      <span class="mc-ic">🗓️</span>
-      <span class="mc-tx"><b>Haftalık menü oluştur</b><small id="menuCardSub">Günleri seç, tarifleri biz dağıtalım</small></span>
-      <span class="mc-go">›</span>
-    </button>
+    <!-- Karşılama bloğu: son sepet varsa tutarı, yoksa davet metnini gösterir (renderHello) -->
+    <div id="hello" class="hello"></div>
+    <div class="bento">
+      <button id="btnSwipe" class="tile t-swipe" type="button">
+        <span class="t-tx"><b>Kaydır,<br>listeni kur</b><small>Sağa ekle, sola geç</small></span>
+        <span id="swipeFan" class="fan" aria-hidden="true"></span>
+      </button>
+      <button id="btnMenu" class="tile t-menu" type="button">
+        <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>
+        <span class="t-tx"><b>Haftalık menü</b><small id="menuCardSub">Günleri seç, tarifleri biz dağıtalım</small></span>
+      </button>
+      <button id="btnPantry2" class="tile t-pantry" type="button">
+        <span id="pantryBig" class="t-num">0</span>
+        <span class="t-tx"><b>Evdekiler</b><small>Olanı tekrar alma</small></span>
+      </button>
+    </div>
     <section>
-      <div class="sec-head"><h2>Bugün ne pişirsek?</h2><span id="recipeCount" class="mono-sm muted"></span></div>
+      <div class="sec-head"><h2>Tarifler</h2><span id="recipeCount" class="mono-sm muted"></span></div>
       <div id="recipeChips" class="chips sel scroll-x deal-chips" aria-label="Tarif filtresi"></div>
       <div id="recipes" class="rcards" role="list"></div>
       <button id="recipeMore" class="btn-wide more-btn" type="button" hidden></button>
     </section>
     <section>
       <div class="sec-head"><h2>Hazır paketler</h2><button id="btnProfile" class="link" type="button">Profil</button></div>
-      <button id="btnSwipe" class="swipe-card" type="button">
-        <span class="sc-ic" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="sc-tx"><b>Kaydırarak liste oluştur</b><small>Sağa kaydır ekle, sola kaydır geç</small></span>
-        <span class="mc-go" aria-hidden="true">›</span>
-      </button>
       <div id="pkgs" class="pkgs" role="list"></div>
       <p class="pkg-hint muted">Pakete dokun, ürünleri tek tek seç.</p>
     </section>
@@ -277,7 +283,7 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=23"></script>
-<script src="static/app.js?v=23"></script>
+<script src="static/direct.js?v=24"></script>
+<script src="static/app.js?v=24"></script>
 </body>
 </html>
