@@ -1,10 +1,10 @@
 // UcuzSepet service worker. Hedef: ikinci açılış ağ beklemeden gelsin, markette zayıf internette de çalışsın.
 // API (/api/*) her zaman ağdan gelir; fiyatlar önbellekten gösterilmez (son sonuç zaten localStorage'da).
-const VER = "us-v31";
+const VER = "us-v32";
 const IMG_CACHE = "us-img-1"; // sürümden bağımsız: yeni sürüm çıkınca yemek fotoğrafları yeniden inmesin
 const IMG_MAX = 150;
 // Göreli yollar: hem yerel sunucuda (/) hem GitHub Pages alt yolunda (/ucuzsepet/) çalışır.
-const SHELL = ["./", "static/style.css?v=31", "static/direct.js?v=31", "static/pick.js?v=31", "static/add.js?v=31", "static/saglik.js?v=31", "static/app.js?v=31", "static/manifest.webmanifest", "static/icons/icon-192.png", "static/icons/logo-96.png", "static/fonts/inter-latin.woff2", "static/img/sepet-3d.webp", "static/fonts/inter-latin-ext.woff2"];
+const SHELL = ["./", "static/style.css?v=32", "static/direct.js?v=32", "static/pick.js?v=32", "static/add.js?v=32", "static/saglik.js?v=32", "static/app.js?v=32", "static/manifest.webmanifest", "static/icons/icon-192.png", "static/icons/logo-96.png", "static/fonts/inter-latin.woff2", "static/img/sepet-3d.webp", "static/fonts/inter-latin-ext.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VER).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -13,14 +13,10 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VER && k !== IMG_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// Sayfa: ağ 1,2 sn içinde gelmezse kayıtlı kopya; ağ cevabı arkadan önbelleği tazeler.
+// Sayfa: kayıtlı kopya hemen açılır. Yeni sürüm, sw.js değişince arkada iner ve sonraki açılışta görünür.
 async function page(e) {
   const c = await caches.open(VER);
-  const net = fetch(e.request).then((r) => { if (r.ok) c.put("./", r.clone()); return r; });
-  e.waitUntil(net.catch(() => {}));
-  const hit = await c.match("./");
-  if (!hit) return net;
-  return Promise.race([net.catch(() => hit), new Promise((res) => setTimeout(() => res(hit), 1200))]);
+  return (await c.match("./")) || fetch(e.request);
 }
 // Uygulama dosyaları: adresleri sürümlü (?v=), değişince adres de değişir; kayıtlıysa doğrudan oradan.
 async function asset(req) {

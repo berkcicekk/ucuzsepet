@@ -3,7 +3,7 @@
 
 const $ = (id) => document.getElementById(id);
 const LS_KEY = "ucuzsepet.v2";
-const CONCURRENCY = 4;   // aynı anda en fazla 4 arama (upstream sınırıyla aynı)
+const CONCURRENCY = 6;   // aynı anda en fazla 6 arama (upstream sınırıyla aynı)
 const MAX_ITEMS = 40;
 const RADII = [1, 2, 3, 5, 8, 10];
 const MARKET_LABEL = { bim: "BİM", a101: "A101", sok: "ŞOK", migros: "Migros", carrefour: "CarrefourSA", hakmar: "Hakmar", tarim_kredi: "Tarım Kredi" };
@@ -159,7 +159,7 @@ const IMG = {
 };
 const PKG_IMG = { ogrenci: "yulaf-lapasi", protein: "tavuk göğüs", ekonomik: "kırmızı mercimek", dengeli: "ton-salata", kahvalti: "peynirli-omlet",
   "g-temel": "ekmek", "g-aksam": "tavuk-sote", "g-kahvalti": "menemen", "g-spor": "yoğurt", "g-atistirma": "çikolata" };
-const imgUrl = (key, w = 400, h) => IMG[key] ? `https://images.unsplash.com/photo-${IMG[key][0]}?w=${w}${h ? "&h=" + h : ""}&fit=crop&auto=format&q=70` : null;
+const imgUrl = (key, w = 400, h) => IMG[key] ? `https://images.unsplash.com/photo-${IMG[key][0]}?w=${w}${h ? "&h=" + h : ""}&fit=crop&auto=format&q=60` : null;
 // Liste satırı / malzeme adı için en uzun eşleşen anahtar ("kırmızı mercimek" → "mercimek", "domates salçası" → "salça").
 function ingKey(name) {
   const n = norm(name);
@@ -190,6 +190,7 @@ const PEOPLE = [1, 2, 3, 4, 5, 6];
 const state = loadState();
 let lastResults = null;
 let depotCache = null; // {key, depots}
+let depotReq = null;   // süren market isteği {key, p}
 let lastLoc = null;
 let lastAt = 0;
 const LS_RES = "ucuzsepet.res.v1";
@@ -580,13 +581,12 @@ function renderRecipes() {
   $("recipeCount").textContent = `${list.length} tarif`;
   $("recipes").replaceChildren(...list.map(({ r, rec }) => el("article", { class: "rcard", role: "listitem", tabindex: "0",
       "aria-label": r.name, onclick: () => showRecipe(r), onkeydown: (e) => { if (e.key === "Enter") showRecipe(r); } },
-    el("div", { class: "rc-img" }, photo(r.id, { w: 480, h: 600, fallback: r.emo, alt: r.name }), rec ? el("span", { class: "tag" }, "★ Sana uygun") : null),
+    el("div", { class: "rc-img" }, photo(r.id, { w: 400, h: 500, fallback: r.emo, alt: r.name }), rec ? el("span", { class: "tag" }, "★ Sana uygun") : null),
     el("div", { class: "rc-body" },
       el("h3", {}, r.name),
       el("div", { class: "rc-meta" }, el("span", {}, `${r.mins} dk`), el("span", {}, r.diff), el("span", {}, `${r.ings.length} malzeme`))))));
   // Geniş ekranda ızgara ilk 8 tarifi gösterir (CSS); fazlası varsa "Tümünü gör". Mobilde yatay şerit olduğu için buton gizli.
   $("recipes").classList.toggle("all", recipesAll);
-  requestAnimationFrame(tiltCards);
   const more = $("recipeMore");
   more.hidden = list.length <= 8;
   more.textContent = recipesAll ? "Daha az göster" : `Tümünü gör (${list.length})`;
@@ -764,7 +764,12 @@ async function getDepots({ quiet = false } = {}) {
   }
   const loc = { latitude: +state.lat, longitude: +state.lng, distance: state.distance };
   const key = JSON.stringify(loc);
-  if (!depotCache || depotCache.key !== key) depotCache = { key, depots: await api("/api/nearest", loc) };
+  if (!depotCache || depotCache.key !== key) {
+    // Ön yükleme ile düğmeye basma çakışırsa aynı istek paylaşılır; hata saklanmaz.
+    if (depotReq?.key !== key) depotReq = { key, p: api("/api/nearest", loc) };
+    const req = depotReq;
+    try { depotCache = { key, depots: await req.p }; } finally { if (depotReq === req) depotReq = null; }
+  }
   // Marketlerim filtresi: sadece seçili zincirlerin şubeleri (ShopIt tarzı).
   const depots = state.chains.length ? depotCache.depots.filter((d) => state.chains.includes(d.market)) : depotCache.depots;
   if (!depots.length) {
@@ -1377,39 +1382,20 @@ function setTab(t) {
     m.dataset.base ||= m.content; m.content = t === "kesfet" ? "#00693f" : m.dataset.base;
   });
   renderGuide();
-  if (t === "kesfet") { renderHello(); requestAnimationFrame(tiltCards); }
+  if (t === "liste" && state.items.length) getDepots({ quiet: true }).catch(() => {}); // "En ucuzu bul" beklemesin
+  if (t === "kesfet") renderHello();
   window.scrollTo({ top: 0 });
 }
 // Karşılama: hesaplanmış sepet varsa gerçek tutarı, yoksa davet metni.
 function renderHello() {
   const h = new Date().getHours(), last = state.spend[state.spend.length - 1];
   const greet = h < 5 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
-  $("hello").replaceChildren(el("img", { class: "h-3d", src: "static/img/sepet-3d.webp", alt: "", width: 560, height: 560 }), ...(last
+  $("hello").replaceChildren(el("img", { class: "h-3d", src: "static/img/sepet-3d.webp", alt: "", width: 400, height: 400 }), ...(last
     ? [el("p", {}, `${greet}, son sepetin`),
        el("button", { type: "button", class: "h-num", "aria-label": `Son sepet ${tl(last.total)}, aç`, onclick: () => setTab("sepet") }, tl(last.total)),
        el("p", {}, ago(last.at))]
     : [el("p", {}, greet), el("h1", {}, "Bugün ucuza ne pişirsek?")]));
 }
-// Tarif karuseli: ortadaki kart düz, yandakiler hafif eğik ve aşağıda (yalnızca telefonda, CSS --k / --a kullanır).
-const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-let tiltPos = null; // konumlar bir kez ölçülür; içerik veya genişlik değişince yenilenir
-function tiltCards(measure) {
-  if (measure !== false) tiltPos = null;
-  const box = $("recipes");
-  if (!window.matchMedia("(max-width:699px)").matches) return;
-  if (!tiltPos) {
-    const w = box.clientWidth; if (!w) return;
-    tiltPos = { w, cards: [...box.children].map((c) => ({ c, x: c.offsetLeft - box.offsetLeft + c.offsetWidth / 2, w: c.offsetWidth, k: null })) };
-  }
-  const mid = box.scrollLeft + tiltPos.w / 2;
-  for (const t of tiltPos.cards) {
-    const k = calm.matches ? 0 : +Math.max(-1, Math.min(1, (t.x - mid) / t.w)).toFixed(2);
-    if (k === t.k) continue; // ekrandan uzaktakiler hep ±1 kalır
-    t.k = k; t.c.style.setProperty("--k", k); t.c.style.setProperty("--a", Math.abs(k));
-  }
-}
-{ let raf = 0; $("recipes").addEventListener("scroll", () => { raf ||= requestAnimationFrame(() => { raf = 0; tiltCards(false); }); }, { passive: true });
-  window.addEventListener("resize", tiltCards); }
 document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.go)));
 $("btnHome").addEventListener("click", () => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); setTab("kesfet"); });
 $("btnGoKesfet").addEventListener("click", () => (state.items.length ? setTab("liste") : openSwipe("Senin için ürünler", swipePool())));

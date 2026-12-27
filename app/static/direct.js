@@ -8,7 +8,7 @@
   const GEO = "https://harita.marketfiyati.org.tr";
   const TIMEOUT_MS = 15000;
   const CACHE_TTL_MS = 10 * 60 * 1000; // fiyatlar günde birkaç kez indexleniyor
-  const MAX_CONC = 4; // upstream'e aynı anda en fazla 4 istek (servise yük bindirmemek için)
+  const MAX_CONC = 6; // upstream'e aynı anda en fazla 6 istek (servise yük bindirmemek için)
   const DEPOT_RE = /^[a-z0-9]{2,20}-[A-Za-z0-9]{1,12}$/;
   const PRODUCT_ID_RE = /^[A-Za-z0-9]{1,16}$/;
   const POST_PATHS = new Set(["/api/v2/nearest", "/api/v2/search", "/api/v2/searchByIdentity", "/api/v3/price-history", "/api/v3/searchByCategories"]);

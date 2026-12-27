@@ -14,7 +14,7 @@
 | `app/static/sw.js` | Çevrimdışı açılış ve önbellek |
 | `scripts/build_pages.py` | GitHub Pages için statik sürüm |
 
-`app.js`, `style.css`, `pick.js` veya `direct.js` değişince `index.html` ve `sw.js` içindeki `?v=` ile `sw.js` içindeki `VER` birlikte artırılmalı. Sürümlü dosyalar doğrudan önbellekten okunur; artırılmazsa kullanıcı eski dosyayı görür.
+`app.js`, `style.css`, `pick.js` veya `direct.js` değişince `index.html` ve `sw.js` içindeki `?v=` ile `sw.js` içindeki `VER` birlikte artırılmalı. Sürümlü dosyalar doğrudan önbellekten okunur; artırılmazsa kullanıcı eski dosyayı görür. Sayfa da önce önbellekten açılır; yeni sürüm arkada iner, bir sonraki açılışta görünür.
 
 ## API uçları
 

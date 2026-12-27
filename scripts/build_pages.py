@@ -7,6 +7,8 @@ Kullanım:  python scripts/build_pages.py [çıktı_klasörü]   (varsayılan: d
   ve sunucu başlığı yerine aynı CSP bir <meta> etiketiyle uygulanır.
 - sw.js kök dizine konur ki tüm siteyi kapsasın.
 """
+import hashlib
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -37,7 +39,17 @@ def build(out: Path) -> None:
     if marker not in html:
         raise SystemExit("index.html beklenen biçimde değil (charset meta bulunamadı).")
     (out / "index.html").write_text(html.replace(marker, marker + HEAD_INJECT, 1), encoding="utf-8")
-    shutil.copy2(SRC / "sw.js", out / "sw.js")
+    # Sayfa önce önbellekten açılır; yeni sürümün fark edilmesi için sw.js her içerik değişiminde değişmeli.
+    # Haftalık veri dosyası dahil edilmez: o kendi başına tazelenir.
+    h = hashlib.sha256()
+    for f in sorted(x for x in SRC.rglob("*") if x.is_file() and "data" not in x.relative_to(SRC).parts and "__pycache__" not in x.parts):
+        h.update(f.read_bytes())
+    h.update(HEAD_INJECT.encode())
+    sw = (SRC / "sw.js").read_text(encoding="utf-8")
+    ver = re.search(r'const VER = "(us-v\d+)"', sw)
+    if not ver:
+        raise SystemExit("sw.js içinde VER bulunamadı.")
+    (out / "sw.js").write_text(sw.replace(ver[0], f'const VER = "{ver[1]}-{h.hexdigest()[:8]}"', 1), encoding="utf-8")
     (out / ".nojekyll").write_text("")  # Jekyll işlemesin
     (out / "404.html").write_text((out / "index.html").read_text(encoding="utf-8"), encoding="utf-8")
     print(f"Statik sürüm hazır: {out}")
