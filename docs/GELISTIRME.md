@@ -49,6 +49,15 @@ HAR'da görülen, kullanılmayan uç: `POST /api/v2/searchSimilarProduct`. `/api
 - **Barkod:** varsa tarayıcının `BarcodeDetector`'ı, yoksa yalnızca gerektiğinde inen `vendor/zxing.min.js` (ZXing, Apache-2.0). Görüntü cihazdan çıkmaz.
 - **Liste bağlantısı:** liste adresin `#` kısmındadır, sunucuya gönderilmez. Alıcı onaylamadan eklenmez.
 
+## Reklam
+
+- Tek bağlantı noktası `app/static/ads.js`. `MODE` şu an `"off"`: alanlar görünmez, kilit yoktur. Önizleme: `?reklam=demo`.
+- Alanlar: Keşfet'te paketlerin altı, listenin altı, sepetin en altı. Alışveriş ekranı ve pencerelerde reklam yok.
+- Ekstralar: haftalık menü ve fiyat geçmişi. İlk kullanım serbest, sonra bir reklam ikisini 24 saat açar. Reklam yoksa kilit de uygulanmaz.
+- Bağlarken: `liveAds` doldurulur, reklam ağının adresleri CSP'ye eklenir (`scripts/build_pages.py` ve `app/main.py`), çerez onayı ve gizlilik metni eklenir.
+- GitHub Pages ticari siteler için barındırma olarak sunulmuyor; reklam açılmadan önce kendi alan adımıza ve barındırmaya geçilmeli.
+- marketfiyati.org.tr verisinin ticari kullanım koşulu doğrulanamadı; reklam açılmadan önce TÜBİTAK'tan yazılı bilgi alınmalı.
+
 ## İçerik notları
 
 - Kaynak Open Food Facts'in toplu dökümüdür, API'ye istek atılmaz. `app/static/data/saglik.json` ODbL 1.0 lisanslıdır.

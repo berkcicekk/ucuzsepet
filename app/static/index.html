@@ -15,7 +15,7 @@
 <title>UcuzSepet</title>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preload" href="static/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="static/style.css?v=33">
+<link rel="stylesheet" href="static/style.css?v=34">
 </head>
 <body>
 <header class="top">
@@ -68,6 +68,7 @@
       <div id="pkgs" class="pkgs" role="list"></div>
       <p class="pkg-hint muted">Pakete dokun, ürünleri tek tek seç.</p>
     </section>
+    <aside class="ad" hidden aria-label="Reklam"><small>Reklam</small></aside>
     <section>
       <div class="sec-head"><h2>Yakındaki fırsatlar</h2><span id="dealNote" class="mono-sm muted"></span></div>
       <div id="dealChips" class="chips sel scroll-x deal-chips"></div>
@@ -113,6 +114,7 @@
       <button id="btnUsual" class="btn-wide usual" type="button" hidden></button>
       <p id="empty" class="empty">Listen boş. Keşfet'ten bir tarif ya da paket seç, veya yukarıdan ürün ekle.</p>
     </section>
+    <aside class="ad" hidden aria-label="Reklam"><small>Reklam</small></aside>
   </div>
 
   <!-- SEPET (sonuç) -->
@@ -133,6 +135,7 @@
       <div class="sec-head"><h2>Harcama geçmişi</h2><span class="mono-sm muted">son 6 ay</span></div>
       <div id="spend" class="spend"></div>
     </section>
+    <aside class="ad" hidden aria-label="Reklam"><small>Reklam</small></aside>
   </div>
   <button id="btnInstall2" class="link help" type="button">Telefona yükle</button>
   <button id="btnHelp" class="link help" type="button">Nasıl kullanılır?</button>
@@ -329,6 +332,15 @@
   </form>
 </dialog>
 
+<dialog id="extraDlg" class="sheet" aria-labelledby="extraTitle">
+  <form method="dialog">
+    <div class="sheet-h"><h3 id="extraTitle"></h3><button class="x-btn" value="" aria-label="Kapat">✕</button></div>
+    <p class="extra-p">Kısa bir reklam izlersen 24 saat açık kalır. Listen ve en ucuz fiyatlar her zaman ücretsiz.</p>
+    <button class="btn-wide primary" value="watch">Reklamı izle ve aç</button>
+    <button class="btn-wide ghost" value="">Şimdi değil</button>
+  </form>
+</dialog>
+
 <dialog id="instDlg" class="sheet" aria-labelledby="instTitle">
   <form method="dialog">
     <div class="sheet-h"><h3 id="instTitle">Telefona yükle</h3><button class="x-btn" value="close" aria-label="Kapat">✕</button></div>
@@ -365,10 +377,11 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=33"></script>
-<script src="static/pick.js?v=33"></script>
-<script src="static/add.js?v=33"></script>
-<script src="static/saglik.js?v=33"></script>
-<script src="static/app.js?v=33"></script>
+<script src="static/direct.js?v=34"></script>
+<script src="static/pick.js?v=34"></script>
+<script src="static/add.js?v=34"></script>
+<script src="static/saglik.js?v=34"></script>
+<script src="static/ads.js?v=34"></script>
+<script src="static/app.js?v=34"></script>
 </body>
 </html>

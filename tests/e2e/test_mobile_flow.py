@@ -455,3 +455,28 @@ def test_install_card(base_url, ua, step):
         pg.click("#installX"); expect(pg.locator("#install")).to_be_hidden()
         pg.reload(); expect(pg.locator("#btnInstall2")).to_be_visible(); expect(pg.locator("#install")).to_be_hidden()
         b.close()
+
+
+def test_ads_off_then_demo(page, base_url):
+    """Reklam kapalıyken alan ve kilit yok; önizlemede ilk kullanım serbest, sonra bir reklam 24 saat açar."""
+    pg = page
+    pg.goto(base_url); onboard(pg)
+    expect(pg.locator(".ad:visible")).to_have_count(0)
+    for _ in range(2):  # kapalıyken kaç kez açılırsa açılsın kilit yok
+        pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible(); pg.click("#menuDlg .x-btn")
+    pg.goto(base_url + "/?reklam=demo")
+    expect(pg.locator(".ad:visible")).to_have_count(1)
+    pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible(); pg.click("#menuDlg .x-btn")
+    pg.click("#btnMenu"); expect(pg.locator("#extraDlg")).to_be_visible()
+    pg.click("#extraDlg .ghost"); expect(pg.locator("#menuDlg")).to_be_hidden()
+    pg.click("#btnMenu"); pg.click("#extraDlg .primary"); pg.click(".ad-full button")  # yarıda bırakınca açılmaz
+    expect(pg.locator("#menuDlg")).to_be_hidden()
+    pg.click("#btnMenu"); pg.click("#extraDlg .primary")
+    expect(pg.locator("#menuDlg")).to_be_visible(timeout=9000); pg.click("#menuDlg .x-btn")
+    pg.reload(); pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible()  # açık kaldı
+    # Fiyat geçmişi aynı kilidi kullanır: süre dolmuş ve ilk hak harcanmışsa sorar
+    pg.click("#menuDlg .x-btn"); set_location(pg)
+    pg.click('#recipes .rcard:has-text("Tavuk sote")'); pg.click("#rcAdd"); pg.click("#btnFind"); pg.wait_for_selector(".go-btn")
+    pg.evaluate("() => { state.extraUntil = 0; state.extraUsed = ['menu', 'history']; }")
+    pg.click("#results summary >> nth=0"); pg.click("#results .hist .link >> nth=0")
+    expect(pg.locator("#extraTitle")).to_have_text("Fiyat geçmişi")

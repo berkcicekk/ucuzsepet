@@ -187,6 +187,7 @@ const GOALS = { eko: ["Ucuz olsun", "🪙"], protein: ["Protein / spor", "💪"]
 const PEOPLE = [1, 2, 3, 4, 5, 6];
 
 // ---------------------------------------------------------------- state
+const EXTRA_MS = 24 * 3600e3; // bir reklam bütün ekstraları bu kadar süre açar
 const state = loadState();
 let lastResults = null;
 let depotCache = null; // {key, depots}
@@ -210,7 +211,7 @@ function loadResults() {
 }
 
 function loadState() {
-  const def = { items: [], custom: [], plan: [], chains: [], lat: "", lng: "", locName: "", distance: 3, profile: null, picks: {}, history: [], tab: "kesfet", spend: [], pantry: [], menu: null, guide: null, coach: true, usual: {} };
+  const def = { items: [], custom: [], plan: [], chains: [], lat: "", lng: "", locName: "", distance: 3, profile: null, picks: {}, history: [], tab: "kesfet", spend: [], pantry: [], menu: null, guide: null, coach: true, usual: {}, extraUntil: 0, extraUsed: [] };
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
     return {
@@ -229,6 +230,8 @@ function loadState() {
       tab: ["kesfet", "liste", "sepet"].includes(s.tab) ? s.tab : "kesfet",
       guide: typeof s.guide === "boolean" ? s.guide : null, // null: ilk hesaba kadar göster
       coach: s.coach !== false,
+      extraUntil: Number.isFinite(s.extraUntil) ? Math.min(s.extraUntil, Date.now() + EXTRA_MS) : 0,
+      extraUsed: Array.isArray(s.extraUsed) ? s.extraUsed.filter((x) => typeof x === "string").slice(0, 10) : [],
       noInstall: s.noInstall === true, // "Telefonuna yükle" kartını kapattı
       usual: s.usual && typeof s.usual === "object" && !Array.isArray(s.usual) ? Object.fromEntries(Object.entries(s.usual)
         .filter(([k, u]) => k.length <= 60 && u && Number.isInteger(u.n) && Number.isInteger(u.q) && Number.isFinite(u.at)).slice(0, 150)) : {},
@@ -1087,7 +1090,7 @@ function cheaperPack(r, o) {
 function histBox(p, o) {
   if (!p.id || !lastLoc) return null;
   const box = el("div", { class: "hist" });
-  box.append(el("button", { type: "button", class: "link", onclick: () => loadHistory(box, p, o) }, "Fiyat geçmişi · 90 gün"));
+  box.append(el("button", { type: "button", class: "link", onclick: () => extra("history", "Fiyat geçmişi", () => loadHistory(box, p, o)) }, "Fiyat geçmişi · 90 gün"));
   return box;
 }
 
@@ -1324,7 +1327,7 @@ function renderMenu() {
   const buy = [...uniq].filter((n) => !inPantry(n)).length;
   $("menuInfo").textContent = `${md.rows.length} öğün · ${ppl} kişi · ${buy} malzeme alınacak${uniq.size > buy ? ` (${uniq.size - buy} evde)` : ""}`;
 }
-$("btnMenu").addEventListener("click", openMenu);
+$("btnMenu").addEventListener("click", () => extra("menu", "Haftalık menü", openMenu));
 $("menuShuffle").addEventListener("click", () => { menuDraft.rows = planMenu(menuDraft.days, menuDraft.breakfast); renderMenu(); });
 $("menuDlg").addEventListener("close", () => {
   if ($("menuDlg").returnValue !== "add" || !menuDraft) return;
@@ -1720,6 +1723,27 @@ function openIncoming(then) {
   dlg.showModal();
 }
 window.addEventListener("hashchange", () => openIncoming());
+
+// ---------------------------------------------------------------- reklam alanları ve ekstralar
+// Yalnızca ekstralar kilitlenir (haftalık menü, fiyat geçmişi); liste, arama, sepet, barkod ve içerik notları asla.
+// Her ekstranın ilk kullanımı serbesttir. Kilit tarayıcıda durur; aşılabilir ama gizli bir veri korumadığı için yeterli.
+async function extra(key, name, run) {
+  const ads = window.UcuzSepetAds;
+  if (!ads?.on || Date.now() < state.extraUntil) return run();
+  if (!state.extraUsed.includes(key)) { state.extraUsed.push(key); save(); return run(); }
+  const dlg = $("extraDlg"); if (dlg.open) return;
+  $("extraTitle").textContent = name; dlg.returnValue = "";
+  const pick = await new Promise((res) => { dlg.addEventListener("close", () => res(dlg.returnValue), { once: true }); dlg.showModal(); });
+  if (pick !== "watch") return;
+  const seen = await ads.rewarded();
+  if (seen === false) return; // yarıda kapattı
+  if (seen) { state.extraUntil = Date.now() + EXTRA_MS; save(); toast("Ekstralar 24 saat açık."); }
+  run(); // reklam bulunamazsa (null) kullanıcı cezalandırılmaz, bu seferlik açılır
+}
+if (window.UcuzSepetAds?.on) {
+  const near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { near.unobserve(e.target); window.UcuzSepetAds.banner(e.target); } }), { rootMargin: "300px" });
+  document.querySelectorAll(".ad").forEach((a) => { a.hidden = false; near.observe(a); }); // yer baştan ayrılır, sayfa zıplamaz
+}
 
 // ---------------------------------------------------------------- telefona yükleme (PWA, mağaza gerekmez)
 {

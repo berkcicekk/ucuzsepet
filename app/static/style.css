@@ -1351,3 +1351,14 @@ button,a,.rcard{touch-action:manipulation}
 .inst li{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:var(--soft);font-size:18px;font-weight:600;line-height:1.25}
 .inst svg{flex:0 0 auto;width:44px;height:44px;padding:10px;border-radius:14px;background:var(--lime);fill:none;stroke:var(--on);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:360px){.install img{display:none}}
+
+/* reklam alanı: sade, yeri sabit, sayfa sonlarında */
+.ad{position:relative;display:grid;place-items:center;height:100px;margin:22px auto 0;width:100%;max-width:728px;border-radius:20px;background:var(--soft);overflow:hidden}
+.ad[hidden]{display:none}
+.ad small{position:absolute;left:12px;top:8px;font-size:13px;color:var(--muted)}
+.ad-demo{font-size:16px;color:var(--muted)}
+.extra-p{margin:14px 0 18px;font-size:18px;line-height:1.4}
+.ad-full{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;margin:0;padding:24px;background:#10130f;color:#fff;text-align:center}
+.ad-full[open]{display:grid;align-content:center;justify-items:center;gap:20px}
+.ad-full p{margin:0;font-size:20px}.ad-full b{font-size:72px;line-height:1}
+.ad-full button{min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#fff;color:#10130f;font-size:16px;font-weight:700}
