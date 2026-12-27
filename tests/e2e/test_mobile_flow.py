@@ -345,3 +345,58 @@ def test_startup_is_light_and_second_visit_cached(page, base_url):
     pg.context.set_offline(True)
     pg.reload(); expect(pg.locator("#hello")).to_be_visible(timeout=5000)
     pg.context.set_offline(False)
+
+
+def _quiet_onboard(pg, url):
+    pg.goto(url); onboard(pg); set_location(pg); pg.click('.tabbar button[data-go="liste"]')
+
+
+def test_scan_barcode_with_camera(base_url):
+    """Sahte kamera gerçek bir EAN-13 görüntüsü verir; ürün bulunur, fiyatlar listelenir, kamera kapanır."""
+    video = ROOT / "tests" / "fixtures" / "barkod.mjpeg"
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-video-capture={video}"])
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, permissions=["camera"])
+        pg = ctx.new_page(); errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        _quiet_onboard(pg, base_url)
+        pg.click("#btnScan")
+        expect(pg.locator("#scanRes .scan-l li.win")).to_be_visible(timeout=15000)
+        expect(pg.locator("#scanCam")).to_be_hidden()
+        assert pg.evaluate("document.getElementById('scanVid').srcObject === null")
+        title = pg.inner_text(".scan-p b")
+        pg.click("#scanRes .cta")
+        expect(pg.locator("#list li", has_text=title.split()[0].lower())).to_have_count(1)
+        # Elle numara: hatalı ve bulunamayan
+        pg.click("#btnScan"); expect(pg.locator("#scanRes .scan-l li.win")).to_be_visible(timeout=15000); pg.click("#scanX")
+        assert errors == []
+        b.close()
+
+
+def test_scan_without_camera(page):
+    pg = page
+    onboard(pg); set_location(pg); pg.click('.tabbar button[data-go="liste"]')
+    pg.click("#btnScan"); pg.fill("#scanNo", "123"); pg.click("#scanGo")
+    expect(pg.locator("#scanMsg")).to_contain_text("eksik")
+    pg.fill("#scanNo", "96385074"); pg.click("#scanGo")
+    expect(pg.locator("#scanMsg")).to_contain_text("bulunamadı")
+    assert pg.errors == []
+
+
+def test_voice_and_shared_link(base_url):
+    fake = """class R{start(){setTimeout(()=>{this.onresult({results:[[{transcript:'iki süt bir ekmek ve yumurta'}]]});this.onend()},50)}stop(){}};window.webkitSpeechRecognition=R;window.SpeechRecognition=R;
+              navigator.share = async (d) => { window.shared = d }"""
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_context(viewport={"width": 390, "height": 844}).new_page(); pg.add_init_script(fake)
+        _quiet_onboard(pg, base_url)
+        pg.click("#btnVoice"); expect(pg.locator("#list li")).to_have_count(3)
+        pg.fill("#newItem", "muz, 3 elma"); pg.press("#newItem", "Enter"); expect(pg.locator("#list li")).to_have_count(5)
+        pg.click("#btnSendList")
+        d = pg.evaluate("window.shared"); assert "2 × süt" in d["text"] and "#liste=" in d["url"]
+        # Alıcı: ilk kez açan biri önce gelen listeyi görür, onaylayınca eklenir, sonra tanıtım gelir
+        other = b.new_context(viewport={"width": 390, "height": 844}).new_page(); other.goto(d["url"])
+        expect(other.locator("#inDlg li")).to_have_count(5); assert "#liste" not in other.url
+        other.click("#inDlg .cta"); expect(other.locator("#onbDlg")).to_be_visible(); expect(other.locator("#list li")).to_have_count(5)
+        other.goto(base_url + "#liste=bozuk!!"); other.wait_for_timeout(300); expect(other.locator("#inDlg")).to_be_hidden()
+        b.close()

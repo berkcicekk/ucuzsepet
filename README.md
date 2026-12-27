@@ -20,6 +20,9 @@ Kurulum ve üyelik yok. Telefonda siteyi açıp "Ana ekrana ekle" dersen uygulam
 
 | | |
 |---|---|
+| **Sesle ekle** | "İki süt, bir ekmek" de, listene yazılsın. |
+| **Barkod okut** | Raftaki ürünü okut, yakındaki marketlerdeki fiyatını gör. |
+| **Listeyi gönder** | Bağlantıyı WhatsApp'tan yolla, karşındaki tek dokunuşla alsın. |
 | **Kaydırarak liste** | Ürün kartını sağa kaydır, listene girsin. Sola kaydır, geç. |
 | **Doğru ürünü seçer** | Krema ararken bitkisel krema, tavuk ararken soslu tavuk getirmez. Paket boyu farklıysa kilo ve litre fiyatına bakar. |
 | **Bölmeye değer mi?** | İkinci markete gitmek birkaç lira kazandırıyorsa "tek market yeter" der. Değiyorsa yürüyüş rotasını çıkarır. |

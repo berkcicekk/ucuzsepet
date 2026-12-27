@@ -15,7 +15,7 @@
 <title>UcuzSepet</title>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preload" href="static/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="static/style.css?v=29">
+<link rel="stylesheet" href="static/style.css?v=30">
 </head>
 <body>
 <header class="top">
@@ -85,10 +85,17 @@
         <datalist id="sugg"></datalist>
         <button type="submit" aria-label="Ekle">+</button>
       </form>
+      <div class="quick">
+        <button id="btnVoice" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span id="voiceTxt">Sesle söyle</span></button>
+        <button id="btnScan" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7.5 8v8M11 8v8M13.5 8v8M16.5 8v8"/></svg><span>Barkod okut</span></button>
+      </div>
       <div id="plan" class="chips hidden" aria-label="Planlanan tarifler"></div>
       <ul id="list" class="list"></ul>
       <p class="mono-sm muted hint">Markette aldıklarına dokunup işaretleyebilirsin</p>
       <button id="btnToPantry" class="btn-wide hidden to-pantry" type="button">Alınanları kilere taşı</button>
+      <button id="btnSendList" class="btn-wide send" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11l7 3 3 7z"/><path d="M10 14 21 4"/></svg>Listeyi gönder
+      </button>
       <button id="btnClear" class="btn-wide reset" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>Listeyi sıfırla
       </button>
@@ -130,6 +137,26 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="coach" class="coach" role="status" hidden><span>Listen hazır. Şimdi "En ucuzu bul"a dokun.</span><button id="coachX" type="button" aria-label="Kapat">✕</button></div>
+
+<dialog id="scanDlg" class="sheet" aria-labelledby="scanTitle">
+  <form method="dialog" id="scanForm">
+    <div class="sheet-h"><h3 id="scanTitle">Barkod okut</h3><button class="x-btn" type="button" id="scanX" aria-label="Kapat">✕</button></div>
+    <div id="scanCam" class="scan-cam"><video id="scanVid" playsinline muted></video><i aria-hidden="true"></i></div>
+    <p id="scanMsg" class="hw-lead" role="status"></p>
+    <div id="scanRes"></div>
+    <label id="scanManual">Barkodun altındaki numara
+      <span class="scan-row"><input id="scanNo" inputmode="numeric" autocomplete="off" maxlength="13" placeholder="ör. 8690000000005"><button id="scanGo" type="submit" class="btn-wide primary">Bul</button></span></label>
+  </form>
+</dialog>
+
+<dialog id="inDlg" class="sheet" aria-labelledby="inTitle">
+  <form method="dialog">
+    <h3 id="inTitle">Sana bir liste geldi</h3>
+    <ul id="inList" class="in-list"></ul>
+    <button class="cta" value="add">Listeme ekle</button>
+    <button class="btn-wide ghost" value="cancel">Vazgeç</button>
+  </form>
+</dialog>
 
 <dialog id="howDlg" class="sheet tall" aria-labelledby="howTitle">
   <form method="dialog">
@@ -300,8 +327,9 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=29"></script>
-<script src="static/pick.js?v=29"></script>
-<script src="static/app.js?v=29"></script>
+<script src="static/direct.js?v=30"></script>
+<script src="static/pick.js?v=30"></script>
+<script src="static/add.js?v=30"></script>
+<script src="static/app.js?v=30"></script>
 </body>
 </html>

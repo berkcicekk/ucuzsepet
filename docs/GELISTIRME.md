@@ -7,6 +7,7 @@
 | `app/main.py` | FastAPI: marketfiyati vekili, doğrulama, önbellek, hız sınırı, güvenlik başlıkları |
 | `app/static/app.js` | Arayüz ve durum (localStorage) |
 | `app/static/pick.js` | Hangi ürünlerin kıyaslanacağı (saf fonksiyonlar, node ile test edilir) |
+| `app/static/add.js` | Konuşma ve metin ayrıştırma, liste bağlantısı, barkod çözme |
 | `app/static/direct.js` | Sunucusuz sürümde `/api/*` uçlarının tarayıcıdaki karşılığı |
 | `app/static/sw.js` | Çevrimdışı açılış ve önbellek |
 | `scripts/build_pages.py` | GitHub Pages için statik sürüm |
@@ -21,11 +22,12 @@
 | `POST /api/search` | `POST /api/v2/search` |
 | `GET /api/categories` | `GET /api/v3/info/categories` |
 | `POST /api/category` | `POST /api/v3/searchByCategories` |
+| `POST /api/barcode` | `POST /api/v2/searchByIdentity` (`identityType: "barcode"`) |
 | `POST /api/history` | `POST /api/v3/price-history` |
 | `GET /api/geo/search`, `GET /api/geo/reverse` | `harita.marketfiyati.org.tr` AutoSuggestion / ReverseGeocode |
 | `GET /healthz` | – |
 
-HAR'da görülen, kullanılmayan uçlar: `POST /api/v2/searchByIdentity`, `POST /api/v2/searchSimilarProduct`. `/api/v2/search` ayrıca `order`, `market_names[]` ve `refined_volume_weight[]` filtrelerini alır.
+HAR'da görülen, kullanılmayan uç: `POST /api/v2/searchSimilarProduct`. `/api/v2/search` ayrıca `order`, `market_names[]` ve `refined_volume_weight[]` filtrelerini alır.
 
 ## Ürün seçimi
 
@@ -38,6 +40,12 @@ HAR'da görülen, kullanılmayan uçlar: `POST /api/v2/searchByIdentity`, `POST 
 5. Tipik boyun 3 katından büyük ambalajları eler.
 
 "Bölmeye değer mi" eşiği varsayımdır: fark ₺40'tan veya toplamın %5'inden azsa tek market önerilir.
+
+## Kolay ekleme
+
+- **Ses:** tarayıcının konuşma tanıması kullanılır. Chrome sesi kendi sunucusunda işler. Desteklemeyen tarayıcıda (ör. Firefox) düğme görünmez.
+- **Barkod:** varsa tarayıcının `BarcodeDetector`'ı, yoksa yalnızca gerektiğinde inen `vendor/zxing.min.js` (ZXing, Apache-2.0). Görüntü cihazdan çıkmaz.
+- **Liste bağlantısı:** liste adresin `#` kısmındadır, sunucuya gönderilmez. Alıcı onaylamadan eklenmez.
 
 ## Yayınlama
 

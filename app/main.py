@@ -83,6 +83,18 @@ class CategoryIn(Location):
 PRODUCT_ID_RE = re.compile(r"^[A-Za-z0-9]{1,16}$")  # HAR: "107P", "1YQT"
 
 
+class BarcodeIn(Location):
+    barcode: str = Field(pattern=r"^(\d{8}|\d{12}|\d{13})$")
+    depots: list[str] = Field(min_length=1, max_length=120)
+
+    @field_validator("depots")
+    @classmethod
+    def _depots(cls, v):
+        if any(not DEPOT_RE.match(d) for d in v):
+            raise ValueError("geçersiz depot id")
+        return list(dict.fromkeys(v))
+
+
 class HistoryIn(Location):
     id: str
     depots: list[str] = Field(min_length=1, max_length=10)
@@ -231,7 +243,7 @@ async def upstream_get(path: str) -> Any:
 
 async def upstream_post(path: str, body: dict) -> Any:
     # Sadece sabit, beyaz listedeki path'ler çağrılır; path kullanıcıdan gelmez (SSRF yok).
-    assert path in {"/api/v2/nearest", "/api/v2/search", "/api/v3/price-history", "/api/v3/searchByCategories"}
+    assert path in {"/api/v2/nearest", "/api/v2/search", "/api/v2/searchByIdentity", "/api/v3/price-history", "/api/v3/searchByCategories"}
     key = path + repr(sorted(body.items()))
     if (hit := cache.get(key)) is not None:
         return hit
@@ -367,6 +379,20 @@ async def category_products(q: CategoryIn, request: Request):
     allowed = set(q.depots)
     products = [normalize_product(p, allowed) for p in data.get("content") or [] if isinstance(p, dict)]
     return {"found": data.get("numberOfFound", 0), "page": q.page, "products": [p for p in products if p["offers"]]}
+
+
+@app.post("/api/barcode")
+async def barcode(q: BarcodeIn, request: Request):
+    """Barkoddan ürün: aynı uç HAR'da identityType="id" ile görüldü; "barcode" değeri açık kaynak istemcilerde belgeli."""
+    rate_limit(request)
+    data = await upstream_post("/api/v2/searchByIdentity", {
+        "identity": q.barcode, "identityType": "barcode", "pages": 0, "size": 1, "latitude": q.latitude,
+        "longitude": q.longitude, "distance": q.distance, "depots": q.depots})
+    if not isinstance(data, dict):
+        raise HTTPException(502, "Beklenmeyen servis cevabı.")
+    allowed = set(q.depots)
+    found = [normalize_product(p, allowed) for p in (data.get("content") or [])[:1] if isinstance(p, dict)]
+    return {"product": found[0] if found and found[0]["offers"] else None}
 
 
 @app.post("/api/history")

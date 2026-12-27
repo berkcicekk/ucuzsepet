@@ -11,7 +11,7 @@
   const MAX_CONC = 4; // upstream'e aynı anda en fazla 4 istek (servise yük bindirmemek için)
   const DEPOT_RE = /^[a-z0-9]{2,20}-[A-Za-z0-9]{1,12}$/;
   const PRODUCT_ID_RE = /^[A-Za-z0-9]{1,16}$/;
-  const POST_PATHS = new Set(["/api/v2/nearest", "/api/v2/search", "/api/v3/price-history", "/api/v3/searchByCategories"]);
+  const POST_PATHS = new Set(["/api/v2/nearest", "/api/v2/search", "/api/v2/searchByIdentity", "/api/v3/price-history", "/api/v3/searchByCategories"]);
   const GET_PATHS = new Set(["/api/v3/info/categories"]);
   const GEO_PATHS = new Set(["/Service/api/v1/AutoSuggestion/Search", "/Service/api/v1/ReverseGeocode"]);
 
@@ -166,6 +166,14 @@
       const data = await upPost("/api/v3/searchByCategories", { pages: page, size: 24, ...cat, ...L, depots: ds });
       if (!data || typeof data !== "object" || Array.isArray(data)) fail("Beklenmeyen servis cevabı.");
       return { found: Number(data.numberOfFound) || 0, page, products: products(data, new Set(ds)) };
+    },
+    async "/api/barcode"(b) {
+      const L = loc(b);
+      if (typeof b.barcode !== "string" || !/^(\d{8}|\d{12}|\d{13})$/.test(b.barcode)) fail("Geçersiz barkod.");
+      const ds = depots(b.depots, 120);
+      const data = await upPost("/api/v2/searchByIdentity", { identity: b.barcode, identityType: "barcode", pages: 0, size: 1, ...L, depots: ds });
+      if (!data || typeof data !== "object" || Array.isArray(data)) fail("Beklenmeyen servis cevabı.");
+      return { product: products(data, new Set(ds))[0] || null };
     },
     async "/api/history"(b) {
       const L = loc(b);

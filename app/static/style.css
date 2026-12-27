@@ -1150,6 +1150,33 @@ section{margin-top:44px}
 }
 @media (max-width:359px){.tabbar button.on span{display:block}.tabbar button,.tabbar button.on{width:52px;font-size:12px}.bottom .cta{font-size:15px;padding:0 6px}.people button{font-size:28px}}
 
+/* --- kolay ekleme: ses, barkod, liste gönderme --- */
+.quick{display:flex;gap:8px;margin:10px 0 14px}
+.quick button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);color:var(--fg);font-size:16px;font-weight:600;letter-spacing:-.02em;cursor:pointer;min-width:0}
+.quick button[hidden]{display:none}
+.quick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quick svg,.send svg{width:23px;height:23px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.quick .on{background:var(--lime);color:var(--on)}
+.btn-wide.send,.btn-wide.reset{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+.btn-wide.send{background:var(--ink);color:var(--ink-fg);margin-top:16px}
+.no-items .btn-wide.send,.no-items .btn-wide.reset{display:none}
+@media (max-width:359px){.quick button{gap:6px;padding:0 6px;font-size:15px}.quick svg{width:20px;height:20px}}
+.scan-cam{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:#000;margin-bottom:12px}
+.scan-cam[hidden],#scanManual[hidden]{display:none}
+.scan-cam video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-cam i{position:absolute;inset:27% 9%;border:4px solid var(--lime);border-radius:20px;box-shadow:0 0 0 400px rgba(0,0,0,.4)}
+.scan-row{display:flex;gap:8px;margin-top:6px}.scan-row input{flex:1;min-width:0}.scan-row .btn-wide{width:auto;padding:0 24px}
+#scanManual{display:block;margin-top:16px}
+#scanMsg{font-weight:700;letter-spacing:-.02em}
+.scan-p{display:flex;align-items:center;gap:14px;margin:14px 0}.scan-p b{font-size:18px;line-height:1.25}
+.scan-l{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px}
+.scan-l li{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 16px;border-radius:16px;background:var(--soft);font-size:18px}
+.scan-l li.win{background:var(--lime);color:var(--on)}.scan-l .win .badge{color:var(--on)}
+#scanRes .btn-wide{width:100%;margin-top:8px}
+.in-list{list-style:none;margin:6px 0 18px;padding:0 16px;max-height:46vh;overflow:auto;border-radius:20px;background:var(--soft)}
+.in-list li{display:flex;justify-content:space-between;gap:12px;padding:13px 0;font-size:18px;text-transform:capitalize}.in-list li+li{border-top:1px solid var(--line)}
+.in-list b{white-space:nowrap;text-transform:none}
+
 /* =====================================================================
    Masaüstü / geniş ekran (≥1024px): telefon sütunu yerine web düzeni.
    - Sol sabit kenar çubuğu: logo, konum, sekmeler (dikey), "En ucuzu bul".

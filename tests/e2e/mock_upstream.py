@@ -46,6 +46,14 @@ async def by_cat(req: Request):
     return Response(CAT_MEYVE if b.get("menu_category") == ["Meyve ve Sebze"] else SEARCH, media_type=J)
 
 
+@app.post("/api/v2/searchByIdentity")
+async def by_identity(req: Request):
+    b = await req.json()
+    ok = b.get("identityType") == "barcode" and b.get("identity") == "8690000000005"
+    content = json.loads(SEARCH)["content"][4:5] if ok else []
+    return {"numberOfFound": len(content), "content": content}
+
+
 @app.post("/api/v3/price-history")
 async def hist():
     return Response(HISTORY, media_type=J)

@@ -353,7 +353,9 @@ function renderSuggestions() {
 
 $("addForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  if (addItem($("newItem").value)) { save(); renderList(); $("newItem").value = ""; }
+  const raw = $("newItem").value;
+  if (/[,;]/.test(raw)) { $("newItem").value = ""; return addMany(window.UcuzSepetAdd.parseItems(raw, vocab()), "Ürün adı yaz."); } // "süt, yumurta, 2 ekmek"
+  if (addItem(raw)) { save(); renderList(); $("newItem").value = ""; }
 });
 $("btnClear").addEventListener("click", () => {
   if (!state.items.length && !state.plan.length) return;
@@ -1470,6 +1472,118 @@ function openHow() {
 }
 $("btnRecalc").addEventListener("click", findCheapest);
 
+// ---------------------------------------------------------------- kolay ekleme: ses, barkod, gelen liste
+const vocab = () => [...state.history, ...PRESETS.flatMap((p) => p.items.map(([n]) => n)), ...RECIPES.flatMap((r) => r.ings.map(([n]) => n)), "su", "ayran", "tuz", "şeker", "un", "peynir", "deterjan", "tuvalet kağıdı", "kağıt havlu", "şampuan", "diş macunu", "maydanoz", "sarımsak", "kahve", "kola", "maden suyu", "ketçap", "mayonez", "biber", "portakal", "mandalina", "üzüm", "çilek", "karpuz", "balık", "tavuk", "sosis", "salam"];
+function addMany(list, empty) {
+  if (!list.length) { toast(empty, 4000); return; }
+  undoable(`Eklendi: ${list.map((x) => (x.qty > 1 ? x.qty + " " : "") + x.name).join(", ")}`, () => list.forEach((x) => addItem(x.name, x.qty)));
+}
+{ // Ses: tanımayı tarayıcı yapar (Chrome ve Safari). Desteklemeyen tarayıcıda düğme hiç görünmez.
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $("btnVoice");
+  let rec = null;
+  const idle = () => { rec = null; btn.classList.remove("on"); $("voiceTxt").textContent = "Sesle söyle"; };
+  btn.hidden = !SR;
+  btn.addEventListener("click", () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = "tr-TR"; rec.interimResults = true; rec.maxAlternatives = 1;
+    let text = "", err = "";
+    btn.classList.add("on"); $("voiceTxt").textContent = "Dinliyorum…";
+    rec.onresult = (e) => { text = Array.from(e.results, (r) => r[0].transcript).join(" "); $("voiceTxt").textContent = text.slice(-28); };
+    rec.onerror = (e) => { err = e.error; };
+    rec.onend = () => {
+      idle();
+      if (text) return addMany(window.UcuzSepetAdd.parseItems(text, vocab()), "Ürün adı anlaşılmadı, tekrar dener misin?");
+      toast(err === "not-allowed" || err === "service-not-allowed" ? "Mikrofon izni gerekiyor. Tarayıcı ayarlarından izin verebilirsin."
+        : err === "network" ? "Ses tanıma için internet gerekiyor." : "Seni duyamadım. Örneğin \"iki süt, bir ekmek\" de.", 5000);
+    };
+    try { rec.start(); } catch { idle(); toast("Ses şu an açılamadı."); }
+  });
+}
+{ // Barkod: ürünü bul, yakındaki marketlerdeki fiyatını göster, istersen listeye ekle.
+  const dlg = $("scanDlg"), vid = $("scanVid"), msg = $("scanMsg"), res = $("scanRes");
+  let stream = null, run = 0;
+  const stop = () => { run++; stream?.getTracks().forEach((t) => t.stop()); stream = null; vid.srcObject = null; $("scanCam").hidden = true; };
+  async function camera() {
+    stop(); const my = run;
+    res.replaceChildren(); $("scanManual").hidden = false; msg.textContent = "Kamera açılıyor…";
+    if (!navigator.mediaDevices?.getUserMedia) { msg.textContent = "Kamera burada açılamıyor. Barkodun altındaki numarayı yazabilirsin."; return; }
+    try {
+      const [st, read] = await Promise.all([
+        navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } }),
+        window.UcuzSepetAdd.makeDecoder("static/vendor/zxing.min.js")]);
+      if (my !== run || !dlg.open) { st.getTracks().forEach((t) => t.stop()); return; } // bu arada kapatıldı
+      stream = st; vid.srcObject = st; $("scanCam").hidden = false; await vid.play();
+      msg.textContent = "Barkodu çerçeveye getir.";
+      const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+      while (my === run) {
+        const w = vid.videoWidth, h = vid.videoHeight;
+        if (w) { // yalnızca ortadaki şerit çözülür: daha hızlı ve daha az yanlış okuma
+          const sw = Math.round(w * 0.9), sh = Math.round(h * 0.5); cv.width = Math.min(960, sw); cv.height = Math.round(sh * cv.width / sw);
+          cx.drawImage(vid, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
+          const code = await read(cv);
+          if (my !== run) return;
+          if (code) { navigator.vibrate?.(60); stop(); lookup(code); return; }
+        }
+        await new Promise((r) => setTimeout(r, 160));
+      }
+    } catch (e) {
+      if (my !== run) return;
+      stop(); msg.textContent = e?.name === "NotAllowedError" ? "Kamera izni verilmedi. Barkodun altındaki numarayı yazabilirsin." : "Kamera açılamadı. Barkodun altındaki numarayı yazabilirsin.";
+    }
+  }
+  async function lookup(code) {
+    const my = ++run; $("scanManual").hidden = true; res.replaceChildren(); msg.textContent = "Fiyatlara bakılıyor…";
+    const again = el("button", { type: "button", class: "btn-wide", onclick: camera }, "Başka ürün okut");
+    try {
+      const got = await getDepots({ quiet: true });
+      if (!got) { dlg.close(); $("btnLoc").click(); $("geoNote").textContent = "Önce konumunu seç, sonra barkodu okut."; return; }
+      const { product: p } = await api("/api/barcode", { ...got.loc, barcode: code, depots: got.depots.map((d) => d.id) });
+      if (my !== run || !dlg.open) return;
+      if (!p) { msg.textContent = "Bu ürün yakındaki marketlerde bulunamadı."; res.replaceChildren(again); return; }
+      const best = {}; for (const o of p.offers) if (!best[o.market] || o.price < best[o.market].price) best[o.market] = o;
+      const rows = Object.values(best).sort((a, b) => a.price - b.price);
+      msg.textContent = rows.length > 1 ? `En ucuzu ${MARKET_LABEL[rows[0].market] || rows[0].market}: ${tl(rows[0].price)}` : `Yakınında yalnızca ${MARKET_LABEL[rows[0].market] || rows[0].market} fiyatı var.`;
+      res.replaceChildren(
+        el("div", { class: "scan-p" }, el("div", { class: "prow-img" }, prodImg(p)), el("b", {}, p.title)),
+        el("ul", { class: "scan-l" }, ...rows.map((o, i) => el("li", { class: i ? "" : "win" }, badge(o.market), el("b", {}, tl(o.price))))),
+        el("button", { type: "button", class: "cta", onclick: () => { dlg.close(); addProduct(p); } }, "Listeye ekle"), again);
+    } catch (e) { if (my === run) { msg.textContent = e.message || "Fiyat alınamadı."; res.replaceChildren(again); } }
+  }
+  $("btnScan").addEventListener("click", () => { $("scanNo").value = ""; dlg.showModal(); camera(); });
+  $("scanX").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("close", stop); // kamera asla açık kalmasın
+  $("scanForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const code = $("scanNo").value.replace(/\D/g, "");
+    if (!window.UcuzSepetAdd.validBarcode(code)) { msg.textContent = "Numara eksik ya da hatalı. Barkodun altındaki bütün rakamları yaz."; return; }
+    stop(); lookup(code);
+  });
+}
+$("btnSendList").addEventListener("click", async () => {
+  if (!state.items.length) return;
+  const url = `${location.origin}${location.pathname}#liste=${window.UcuzSepetAdd.encodeList(state.items)}`;
+  const text = "Alışveriş listem:\n" + state.items.map((i) => `• ${i.qty > 1 ? i.qty + " × " : ""}${i.name}`).join("\n");
+  try {
+    if (navigator.share) await navigator.share({ text, url });
+    else { await navigator.clipboard.writeText(`${text}\n\n${url}`); toast("Liste kopyalandı. İstediğin kişiye yapıştır.", 4000); }
+  } catch (e) { if (e?.name !== "AbortError") toast("Liste gönderilemedi."); }
+});
+// Gelen bağlantı: içerik gösterilir, kullanıcı onaylamadan listeye hiçbir şey eklenmez.
+function openIncoming(then) {
+  const m = /^#liste=(.+)$/.exec(location.hash); if (!m) return then?.();
+  history.replaceState(null, "", location.pathname + location.search);
+  const list = window.UcuzSepetAdd.decodeList(m[1]);
+  if (!list.length) { toast("Bu liste bağlantısı bozuk."); return then?.(); }
+  $("inList").replaceChildren(...list.map((x) => el("li", {}, el("span", {}, x.name), el("b", {}, x.qty > 1 ? `${x.qty} adet` : ""))));
+  const dlg = $("inDlg"); dlg.returnValue = "";
+  dlg.addEventListener("close", () => {
+    if (dlg.returnValue === "add") { list.forEach((x) => addItem(x.name, x.qty)); save(); renderList(); setTab("liste"); }
+    then?.();
+  }, { once: true });
+  dlg.showModal();
+}
+window.addEventListener("hashchange", () => openIncoming());
+
 // ---------------------------------------------------------------- init
 $("today").textContent = new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "2-digit", month: "long" });
 // Ana ekrana eklenebilir uygulama: service worker sadece güvenli bağlamda (HTTPS veya localhost) çalışır.
@@ -1485,4 +1599,4 @@ $("swipeFan").replaceChildren(...["domates", "yumurta", "tavuk göğüs"].map((k
 setTab(state.tab);
 renderMenuCard(); whenNear("cats", renderCategories); whenNear("deals", loadDeals); renderPantry(); renderSpend();
 if (state.lat !== "" && !state.locName) reverseName();
-if (!state.profile) openOnb();
+openIncoming(() => { if (!state.profile) openOnb(); });

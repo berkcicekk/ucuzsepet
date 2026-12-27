@@ -13,7 +13,7 @@ def handler(req: httpx.Request):
     calls.append((req.url.path, json.loads(req.content) if req.content else None))
     path = req.url.path
     text = (CATS if path.endswith("info/categories") else CATP if "searchByCategories" in path else HISTORY if "price-history" in path
-            else SEARCH if path.endswith("search") else NEAREST)
+            else SEARCH if path.endswith("search") or path.endswith("searchByIdentity") else NEAREST)
     return httpx.Response(200, text=text, headers={"content-type":"application/json"})
 
 import app.main as m
@@ -119,3 +119,15 @@ def test_category_unknown_rejected():
 
 def test_healthz():
     assert c.get("/healthz").json() == {"ok": True}
+
+def test_barcode():
+    deps = ["bim-P976", "sok-6063", "a101-B402"]
+    r = c.post("/api/barcode", json={**LOC, "barcode": "8690000000005", "depots": deps})
+    assert r.status_code == 200 and "product" in r.json()
+    path, body = calls[-1]
+    assert path.endswith("/api/v2/searchByIdentity") and body["identityType"] == "barcode" and body["identity"] == "8690000000005"
+
+
+@pytest.mark.parametrize("bad", ["", "123", "86900000000055", "869000000000a", "../../../x1"])
+def test_barcode_bad(bad):
+    assert c.post("/api/barcode", json={**LOC, "barcode": bad, "depots": ["bim-P976"]}).status_code == 422
