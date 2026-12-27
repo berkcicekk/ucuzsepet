@@ -434,3 +434,24 @@ def test_shopping_mode_usual_and_price_change(page):
     expect(pg.locator("#btnUsual")).to_contain_text("(4)")
     pg.click("#btnUsual"); pg.click("#swAll"); pg.click("#swGo"); expect(pg.locator("#list li")).to_have_count(4)
     assert pg.errors == []
+
+
+@pytest.mark.parametrize("ua,step", [("iPhone; CPU iPhone OS 18_0 like Mac OS X", "Paylaş"), ("Linux; Android 15; Pixel 8", "menüsünü")])
+def test_install_card(base_url, ua, step):
+    """Telefonda yükleme kartı çıkar: tarayıcı izin veriyorsa doğrudan sorar, vermiyorsa adımları gösterir."""
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch()
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent=f"Mozilla/5.0 ({ua}) AppleWebKit/605 Safari/604")
+        ctx.route("**/images.unsplash.com/**", lambda r: r.abort())
+        pg = ctx.new_page(); pg.goto(base_url); onboard(pg)
+        pg.click("#btnInstall")
+        expect(pg.locator("#instSteps li").first).to_contain_text(step)
+        pg.click("#instDlg .primary")
+        pg.evaluate("""() => { const e = new Event("beforeinstallprompt", { cancelable: true });
+            e.prompt = async () => { window.asked = true; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); }""")
+        pg.click("#btnInstall")
+        assert pg.evaluate("window.asked") is True
+        expect(pg.locator("#instDlg")).to_be_hidden()
+        pg.click("#installX"); expect(pg.locator("#install")).to_be_hidden()
+        pg.reload(); expect(pg.locator("#btnInstall2")).to_be_visible(); expect(pg.locator("#install")).to_be_hidden()
+        b.close()

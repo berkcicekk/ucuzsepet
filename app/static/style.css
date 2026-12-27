@@ -1338,3 +1338,16 @@ button,a,.rcard{touch-action:manipulation}
 #recipes .rcard{transition:none}
 [data-tab="kesfet"]>section:nth-of-type(n+2){content-visibility:auto;contain-intrinsic-size:auto 320px}
 @media (max-width:1023px){:root{--shadow:0 1px 3px rgba(0,0,0,.08);--shadow-lg:0 4px 14px rgba(0,0,0,.14)}}
+
+/* telefona yükle */
+.install{display:flex;align-items:center;gap:12px;margin-top:10px;padding:14px;border-radius:var(--r);background:var(--card)}
+.install[hidden]{display:none}
+.install img{border-radius:13px;flex:0 0 auto}
+.install span{flex:1;min-width:0;display:grid;gap:2px}
+.install b{font-size:18px;letter-spacing:-.02em;line-height:1.15}.install small{font-size:15px;color:var(--muted)}
+.in-go{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--lime);color:var(--on);font-size:16px;font-weight:700}
+.in-x{width:44px;height:44px;margin:0 -8px 0 -8px;border:0;background:none;color:var(--muted);font-size:15px}
+.inst{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px;counter-reset:s}
+.inst li{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:var(--soft);font-size:18px;font-weight:600;line-height:1.25}
+.inst svg{flex:0 0 auto;width:44px;height:44px;padding:10px;border-radius:14px;background:var(--lime);fill:none;stroke:var(--on);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:360px){.install img{display:none}}

@@ -229,6 +229,7 @@ function loadState() {
       tab: ["kesfet", "liste", "sepet"].includes(s.tab) ? s.tab : "kesfet",
       guide: typeof s.guide === "boolean" ? s.guide : null, // null: ilk hesaba kadar göster
       coach: s.coach !== false,
+      noInstall: s.noInstall === true, // "Telefonuna yükle" kartını kapattı
       usual: s.usual && typeof s.usual === "object" && !Array.isArray(s.usual) ? Object.fromEntries(Object.entries(s.usual)
         .filter(([k, u]) => k.length <= 60 && u && Number.isInteger(u.n) && Number.isInteger(u.q) && Number.isFinite(u.at)).slice(0, 150)) : {},
       spend: Array.isArray(s.spend) ? s.spend.filter((x) => x && Number.isFinite(x.at) && Number.isFinite(x.total)).slice(-200) : [],
@@ -1135,6 +1136,7 @@ $("onbDlg").addEventListener("close", () => {
   // Varsayım: günlük alışveriş yakında yapılır (2 km), haftalık için daha geniş alan (5 km). Sadece ilk kurulumda.
   if (first) { state.distance = state.profile.freq === "d" ? 2 : 5; depotCache = null; }
   save(); renderPkgs(); renderRecipes(); renderLocPill();
+  document.dispatchEvent(new Event("us:view"));
   renderGuide();
   if (!first) toast("Profil güncellendi"); // ilk girişte rehber zaten ne yapılacağını söylüyor
 });
@@ -1384,6 +1386,7 @@ function setTab(t) {
   renderGuide();
   if (t === "liste" && state.items.length) getDepots({ quiet: true }).catch(() => {}); // "En ucuzu bul" beklemesin
   if (t === "kesfet") renderHello();
+  document.dispatchEvent(new Event("us:view"));
   window.scrollTo({ top: 0 });
 }
 // Karşılama: hesaplanmış sepet varsa gerçek tutarı, yoksa davet metni.
@@ -1717,6 +1720,42 @@ function openIncoming(then) {
   dlg.showModal();
 }
 window.addEventListener("hashchange", () => openIncoming());
+
+// ---------------------------------------------------------------- telefona yükleme (PWA, mağaza gerekmez)
+{
+  const ua = navigator.userAgent, installed = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); // yeni iPad kendini Mac diye tanıtır
+  const android = /Android/.test(ua);
+  const inApp = /Instagram|FBAN|FBAV|Line\/|; wv\)/.test(ua); // uygulama içi tarayıcılar yüklemeye izin vermez
+  let ask = null; // Android/Chrome'un verdiği tek kullanımlık yükleme isteği
+  const show = () => {
+    $("install").hidden = installed() || state.noInstall || !state.profile || !(ios || android);
+    $("btnInstall2").hidden = installed();
+  };
+  const SHARE = "M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2", ADD = "M4 4h16v16H4zM12 8v8M8 12h8", DOTS = "M12 5v.01M12 12v.01M12 19v.01", OK = "M5 12.5 10 17.5 19 7", WEB = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18";
+  const help = () => {
+    const name = ios ? "Safari" : "Chrome";
+    const steps = inApp ? [[DOTS, "Bu ekranın menüsünü aç"], [WEB, `“${name} ile aç” ya da “Tarayıcıda aç” de`], [ADD, "Orada yeniden “Yükle”ye dokun"]]
+      : ios ? [[SHARE, "Paylaş düğmesine dokun"], [ADD, "“Ana Ekrana Ekle”yi seç"], [OK, "“Ekle” de"]]
+      : android ? [[DOTS, "Tarayıcının menüsünü aç"], [ADD, "“Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç"], [OK, "“Yükle” de"]]
+      : [[WEB, "Bu siteyi telefonunda aç"], [ADD, "Ana sayfadaki “Yükle”ye dokun"]];
+    $("instSteps").replaceChildren(...steps.map(([ic, t]) => el("li", {}, svg(ic), el("span", {}, t))));
+    // iPhone'da ana ekrandaki uygulamanın kaydı Safari'den ayrıdır
+    $("instNote").textContent = inApp ? "" : ios ? "Paylaş düğmesini göremiyorsan önce ••• düğmesine dokun. Yüklenen uygulama boş listeyle başlar." : android ? "" : `Adres: ${location.host}${location.pathname}`;
+    $("instDlg").showModal();
+  };
+  const go = async () => {
+    if (!ask) return help();
+    const a = ask; ask = null; // istek bir kez kullanılabilir
+    try { await a.prompt(); await a.userChoice; } catch { help(); }
+  };
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ask = e; show(); });
+  window.addEventListener("appinstalled", () => { ask = null; $("install").hidden = true; toast("Yüklendi. Artık ana ekranından açabilirsin.", 4000); });
+  $("btnInstall").addEventListener("click", go);
+  $("btnInstall2").addEventListener("click", go);
+  $("installX").addEventListener("click", () => { state.noInstall = true; save(); show(); });
+  document.addEventListener("us:view", show);
+}
 
 // ---------------------------------------------------------------- init
 $("today").textContent = new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "2-digit", month: "long" });

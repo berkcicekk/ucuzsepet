@@ -10,7 +10,7 @@
 
 5 Aralık 2026'da 1 kilo kuru soğan Migros'ta 24,95 ₺, CarrefourSA'da 41,95 ₺ idi. **ucuzsepet** listendeki her ürünü yakınındaki BİM, A101, ŞOK, Migros, CarrefourSA, Tarım Kredi ve Hakmar şubelerinde arar, neyi nereden alırsan en az ödeyeceğini söyler.
 
-Kurulum ve üyelik yok. Telefonda siteyi açıp "Ana ekrana ekle" dersen uygulama gibi çalışır.
+Kurulum ve üyelik yok. Telefonda "Yükle"ye dokunursan ana ekranına iner, uygulama gibi açılır. Mağaza gerekmez.
 
 ## Nasıl çalışır?
 

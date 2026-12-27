@@ -15,7 +15,7 @@
 <title>UcuzSepet</title>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preload" href="static/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="static/style.css?v=32">
+<link rel="stylesheet" href="static/style.css?v=33">
 </head>
 <body>
 <header class="top">
@@ -49,6 +49,13 @@
         <span class="t-tx"><b>Hangisi daha iyi?</b><small>İçeriğine göre karşılaştır</small></span>
         <span class="abc" aria-hidden="true"><i class="g-a">A</i><i class="g-b">B</i><i class="g-c">C</i><i class="g-d">D</i><i class="g-e">E</i></span>
       </button>
+    </div>
+    <!-- Yüklenebilir uygulama (PWA): yalnızca telefonda ve henüz yüklenmemişse görünür -->
+    <div id="install" class="install" hidden>
+      <img src="static/icons/icon-192.png" alt="" width="52" height="52">
+      <span><b>Telefonuna yükle</b><small>Uygulama gibi açılır</small></span>
+      <button id="btnInstall" class="in-go" type="button">Yükle</button>
+      <button id="installX" class="in-x" type="button" aria-label="Kapat">✕</button>
     </div>
     <section>
       <div class="sec-head"><h2>Tarifler</h2><span id="recipeCount" class="mono-sm muted"></span></div>
@@ -127,6 +134,7 @@
       <div id="spend" class="spend"></div>
     </section>
   </div>
+  <button id="btnInstall2" class="link help" type="button">Telefona yükle</button>
   <button id="btnHelp" class="link help" type="button">Nasıl kullanılır?</button>
   <p class="mono-sm muted foot">Fiyatlar: marketfiyati.org.tr · Görseller: Unsplash · İçerik: Open Food Facts</p>
 </main>
@@ -321,6 +329,15 @@
   </form>
 </dialog>
 
+<dialog id="instDlg" class="sheet" aria-labelledby="instTitle">
+  <form method="dialog">
+    <div class="sheet-h"><h3 id="instTitle">Telefona yükle</h3><button class="x-btn" value="close" aria-label="Kapat">✕</button></div>
+    <ol id="instSteps" class="inst"></ol>
+    <p id="instNote" class="muted small"></p>
+    <button class="btn-wide primary" value="close">Tamam</button>
+  </form>
+</dialog>
+
 <dialog id="pantryDlg" class="sheet" aria-labelledby="pantryTitle">
   <form method="dialog">
     <div class="sheet-h"><h3 id="pantryTitle">Evdekiler (kiler)</h3><button class="x-btn" value="close" aria-label="Kapat">✕</button></div>
@@ -348,10 +365,10 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=32"></script>
-<script src="static/pick.js?v=32"></script>
-<script src="static/add.js?v=32"></script>
-<script src="static/saglik.js?v=32"></script>
-<script src="static/app.js?v=32"></script>
+<script src="static/direct.js?v=33"></script>
+<script src="static/pick.js?v=33"></script>
+<script src="static/add.js?v=33"></script>
+<script src="static/saglik.js?v=33"></script>
+<script src="static/app.js?v=33"></script>
 </body>
 </html>
