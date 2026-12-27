@@ -8,6 +8,8 @@
 | `app/static/app.js` | Arayüz ve durum (localStorage) |
 | `app/static/pick.js` | Hangi ürünlerin kıyaslanacağı (saf fonksiyonlar, node ile test edilir) |
 | `app/static/add.js` | Konuşma ve metin ayrıştırma, liste bağlantısı, barkod çözme |
+| `app/static/saglik.js` | İçerik karşılaştırma: sıralama ve sade cümleler |
+| `scripts/saglik_veri.py` | Open Food Facts dökümünden Türkiye ürünleri (haftalık, `saglik.yml`) |
 | `app/static/direct.js` | Sunucusuz sürümde `/api/*` uçlarının tarayıcıdaki karşılığı |
 | `app/static/sw.js` | Çevrimdışı açılış ve önbellek |
 | `scripts/build_pages.py` | GitHub Pages için statik sürüm |
@@ -46,6 +48,14 @@ HAR'da görülen, kullanılmayan uç: `POST /api/v2/searchSimilarProduct`. `/api
 - **Ses:** tarayıcının konuşma tanıması kullanılır. Chrome sesi kendi sunucusunda işler. Desteklemeyen tarayıcıda (ör. Firefox) düğme görünmez.
 - **Barkod:** varsa tarayıcının `BarcodeDetector`'ı, yoksa yalnızca gerektiğinde inen `vendor/zxing.min.js` (ZXing, Apache-2.0). Görüntü cihazdan çıkmaz.
 - **Liste bağlantısı:** liste adresin `#` kısmındadır, sunucuya gönderilmez. Alıcı onaylamadan eklenmez.
+
+## İçerik notları
+
+- Kaynak Open Food Facts'in toplu dökümüdür, API'ye istek atılmaz. `app/static/data/saglik.json` ODbL 1.0 lisanslıdır.
+- Listeye yalnızca Türkiye barkodlu, Nutri-Score notu olan, Türkçe adlı kayıtlar girer. Kalorisi türüne göre olanaksız kayıtlar (porsiyon değeri girilmiş) elenir.
+- Fiyat ürün adıyla değil barkodla aranır. Adla eşleştirme denendi: 272 üründen 29'u tuttu ve yanlışlar vardı.
+- "Az / orta / çok" sınırları İngiltere'nin gıda etiketi trafik ışığı değerleridir.
+- Alerjen bilgisi bilerek gösterilmez: gönüllü verisinde eksik olması tehlikeli olur.
 
 ## Yayınlama
 

@@ -15,7 +15,7 @@
 <title>UcuzSepet</title>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preload" href="static/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="static/style.css?v=30">
+<link rel="stylesheet" href="static/style.css?v=31">
 </head>
 <body>
 <header class="top">
@@ -44,6 +44,10 @@
       <button id="btnPantry2" class="tile t-pantry" type="button">
         <span id="pantryBig" class="t-num">0</span>
         <span class="t-tx"><b>Evdekiler</b><small>Olanı tekrar alma</small></span>
+      </button>
+      <button id="btnHealth" class="tile t-health" type="button">
+        <span class="t-tx"><b>Hangisi daha iyi?</b><small>İçeriğine göre karşılaştır</small></span>
+        <span class="abc" aria-hidden="true"><i class="g-a">A</i><i class="g-b">B</i><i class="g-c">C</i><i class="g-d">D</i><i class="g-e">E</i></span>
       </button>
     </div>
     <section>
@@ -99,6 +103,7 @@
       <button id="btnClear" class="btn-wide reset" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>Listeyi sıfırla
       </button>
+      <button id="btnUsual" class="btn-wide usual" type="button" hidden></button>
       <p id="empty" class="empty">Listen boş. Keşfet'ten bir tarif ya da paket seç, veya yukarıdan ürün ekle.</p>
     </section>
   </div>
@@ -123,7 +128,7 @@
     </section>
   </div>
   <button id="btnHelp" class="link help" type="button">Nasıl kullanılır?</button>
-  <p class="mono-sm muted foot">Yemek görselleri: Unsplash · Fiyatlar: marketfiyati.org.tr</p>
+  <p class="mono-sm muted foot">Fiyatlar: marketfiyati.org.tr · Görseller: Unsplash · İçerik: Open Food Facts</p>
 </main>
 
 <div class="bottom">
@@ -137,6 +142,22 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="coach" class="coach" role="status" hidden><span>Listen hazır. Şimdi "En ucuzu bul"a dokun.</span><button id="coachX" type="button" aria-label="Kapat">✕</button></div>
+
+<dialog id="healthDlg" class="sheet tall" aria-labelledby="hTitle">
+  <form method="dialog" id="hForm">
+    <div class="sheet-h"><h3 id="hTitle">Hangisi daha iyi?</h3><button class="x-btn" type="button" id="hX" aria-label="Kapat">✕</button></div>
+    <div id="hBody"></div>
+  </form>
+</dialog>
+
+<dialog id="goDlg" class="go-full" aria-labelledby="goTitle">
+  <div class="go-wrap">
+    <div class="go-top"><div><h3 id="goTitle">Alışveriş</h3><p id="goCount" role="status"></p></div><button id="goX" class="sw-round" type="button" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sw-bar" aria-hidden="true"><i id="goBar"></i></div>
+    <div id="goList" class="go-list"></div>
+    <button id="goEnd" class="cta" type="button">Alışverişi bitir</button>
+  </div>
+</dialog>
 
 <dialog id="scanDlg" class="sheet" aria-labelledby="scanTitle">
   <form method="dialog" id="scanForm">
@@ -327,9 +348,10 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=30"></script>
-<script src="static/pick.js?v=30"></script>
-<script src="static/add.js?v=30"></script>
-<script src="static/app.js?v=30"></script>
+<script src="static/direct.js?v=31"></script>
+<script src="static/pick.js?v=31"></script>
+<script src="static/add.js?v=31"></script>
+<script src="static/saglik.js?v=31"></script>
+<script src="static/app.js?v=31"></script>
 </body>
 </html>

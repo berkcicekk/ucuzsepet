@@ -1,10 +1,10 @@
 // UcuzSepet service worker. Hedef: ikinci açılış ağ beklemeden gelsin, markette zayıf internette de çalışsın.
 // API (/api/*) her zaman ağdan gelir; fiyatlar önbellekten gösterilmez (son sonuç zaten localStorage'da).
-const VER = "us-v30";
+const VER = "us-v31";
 const IMG_CACHE = "us-img-1"; // sürümden bağımsız: yeni sürüm çıkınca yemek fotoğrafları yeniden inmesin
 const IMG_MAX = 150;
 // Göreli yollar: hem yerel sunucuda (/) hem GitHub Pages alt yolunda (/ucuzsepet/) çalışır.
-const SHELL = ["./", "static/style.css?v=30", "static/direct.js?v=30", "static/pick.js?v=30", "static/add.js?v=30", "static/app.js?v=30", "static/manifest.webmanifest", "static/icons/icon-192.png", "static/icons/logo-96.png", "static/fonts/inter-latin.woff2", "static/img/sepet-3d.webp", "static/fonts/inter-latin-ext.woff2"];
+const SHELL = ["./", "static/style.css?v=31", "static/direct.js?v=31", "static/pick.js?v=31", "static/add.js?v=31", "static/saglik.js?v=31", "static/app.js?v=31", "static/manifest.webmanifest", "static/icons/icon-192.png", "static/icons/logo-96.png", "static/fonts/inter-latin.woff2", "static/img/sepet-3d.webp", "static/fonts/inter-latin-ext.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VER).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -30,6 +30,14 @@ async function asset(req) {
   if (r.ok) c.put(req, r.clone());
   return r;
 }
+// Haftalık yenilenen veri dosyası: kayıtlıyı hemen ver, arkadan tazele.
+async function data(e) {
+  const c = await caches.open(VER), hit = await c.match(e.request);
+  const net = fetch(e.request, { cache: "no-cache" }).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; });
+  if (!hit) return net;
+  e.waitUntil(net.catch(() => {}));
+  return hit;
+}
 async function image(e) {
   const c = await caches.open(IMG_CACHE), hit = await c.match(e.request.url);
   if (hit) return hit;
@@ -47,6 +55,6 @@ self.addEventListener("fetch", (e) => {
   if (u.origin === location.origin) {
     if (u.pathname.includes("/api/") || u.pathname.endsWith("/healthz")) return; // fiyat/adres: sadece ağ
     if (e.request.mode === "navigate") e.respondWith(page(e));
-    else e.respondWith(asset(e.request));
+    else e.respondWith(u.pathname.includes("/static/data/") ? data(e) : asset(e.request));
   } else if (u.hostname === "images.unsplash.com") e.respondWith(image(e).catch(() => fetch(e.request)));
 });

@@ -1111,7 +1111,7 @@ section{margin-top:44px}
 .toast.show~.coach,.coach[hidden]{display:none}
 
 /* --- fiyatı nasıl bulduk --- */
-.how-btn{display:flex;align-items:center;gap:14px;width:100%;margin:10px 0;padding:14px 18px;min-height:68px;border:0;border-radius:var(--r);background:var(--lime);color:var(--on);text-align:left;cursor:pointer;
+.how-btn{display:flex;align-items:center;gap:14px;width:100%;margin:10px 0;padding:14px 18px;min-height:68px;border:0;border-radius:var(--r);background:var(--card);color:var(--fg);text-align:left;cursor:pointer;
   font-size:18px;font-weight:700;letter-spacing:-.025em;line-height:1.2}
 .how-btn svg{flex:0 0 30px;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .how-btn i{margin-left:auto;font-style:normal;font-size:28px;line-height:1}
@@ -1176,6 +1176,54 @@ section{margin-top:44px}
 .in-list{list-style:none;margin:6px 0 18px;padding:0 16px;max-height:46vh;overflow:auto;border-radius:20px;background:var(--soft)}
 .in-list li{display:flex;justify-content:space-between;gap:12px;padding:13px 0;font-size:18px;text-transform:capitalize}.in-list li+li{border-top:1px solid var(--line)}
 .in-list b{white-space:nowrap;text-transform:none}
+
+/* --- hangisi daha iyi --- */
+.t-health{grid-column:1/-1;background:var(--sky);flex-direction:row;align-items:center;min-height:112px}
+.t-health .t-tx b{font-size:24px}
+.abc{display:flex;gap:4px;flex:0 0 auto}
+.abc i{width:26px;height:38px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px}
+.g-a{background:#00693f;color:#fff}.g-b{background:#8fd14f;color:#10130f}.g-c{background:#ffd057;color:#10130f}.g-d{background:#ff9a4d;color:#10130f}.g-e{background:#c4321b;color:#fff}.g-0{background:var(--fill);color:var(--fg)}
+.grade{flex:0 0 50px;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-family:var(--display);font-size:27px;font-weight:800}
+.h-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin-top:14px}
+.h-types button{display:flex;align-items:center;gap:10px;min-height:62px;padding:8px 12px;border:0;border-radius:18px;background:var(--soft);color:var(--fg);font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.15;text-align:left;cursor:pointer}
+.h-types i{font-style:normal;font-size:26px}
+.h-list{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#hBody a:not(.btn-wide){color:var(--accent)}
+.toast{width:max-content;max-width:min(92vw,420px)}
+.h-list li{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:22px;background:var(--soft)}
+.h-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:16px;line-height:1.3}
+.h-mid>b{font-size:18px;letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere}
+.h-price{color:var(--muted);font-size:15px}.h-price:empty{display:none}.h-price.has{color:var(--fg);font-weight:700;font-size:16px}
+.why summary{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--accent);cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:4px}
+.why summary::-webkit-details-marker{display:none}
+.why p{margin:0 0 6px;font-size:15px}
+.why ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+.why li{padding:0!important;display:flex;justify-content:space-between;gap:10px;background:none!important;border-radius:0;font-size:16px}
+.why li small{color:var(--muted);font-size:14px;margin-left:6px}.why li b{text-align:right}
+.why .l2 b{color:var(--danger)}
+.tips{padding-left:20px;display:grid;gap:10px;font-size:18px;line-height:1.4;margin:14px 0}
+#hBody .btn-wide:not(.scan-row *){display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none;margin-top:12px}
+#hBody .btn-wide[hidden]{display:none}
+.scan-h{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;padding:14px;border-radius:22px;background:var(--soft)}
+
+/* --- alışveriş ekranı, her zamankiler, fiyat değişimi --- */
+.go-btn{display:block;width:100%;min-height:58px;margin-top:20px;border:0;border-radius:999px;background:var(--lime);color:var(--on);font-size:19px;font-weight:700;letter-spacing:-.025em;cursor:pointer}
+.go-full{border:0;padding:0;margin:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;background:var(--bg);color:var(--fg)}
+.go-wrap{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom))}
+.go-top{display:flex;justify-content:space-between;align-items:flex-start}
+.go-top h3{margin:0;font-family:var(--display);font-size:32px;font-weight:800;letter-spacing:-.05em}.go-top p{margin:2px 0 0;font-size:18px}
+.go-top .sw-round{width:48px;height:48px;background:var(--fill);color:var(--fg)}
+.go-wrap .sw-bar{background:var(--fill);flex:0 0 auto;height:8px;border-radius:4px}.go-wrap .sw-bar i{background:var(--brand);border-radius:4px}
+.go-list{flex:1;overflow-y:auto;margin:0 -4px 14px;padding:0 4px}
+.go-list section{margin:0 0 20px}.go-list h4{margin:0 0 8px;font-size:17px;font-weight:600}
+.go-list button{display:flex;align-items:center;gap:16px;width:100%;min-height:72px;margin-bottom:8px;padding:10px 18px;border:0;border-radius:22px;background:var(--card);color:var(--fg);font-size:23px;font-weight:700;letter-spacing:-.03em;line-height:1.15;text-align:left;cursor:pointer}
+.go-list button span:nth-child(2){flex:1;text-transform:capitalize}.go-list button b{font-size:19px;white-space:nowrap}
+.go-list .ck{width:36px;height:36px;font-size:20px}
+.go-list .done{background:var(--fill);color:var(--muted)}.go-list .done span:nth-child(2){text-decoration:line-through}
+.go-list .done .ck{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-wide.usual{width:100%;background:var(--lime);color:var(--on);margin-top:14px}.btn-wide.usual[hidden]{display:none}
+.it-price{text-align:right}.it-price small{display:block;font-size:14px;font-weight:600}.it-price .dn{color:var(--ok)}.it-price .up{color:var(--warn)}
+.chg-note{margin:10px 4px;font-size:17px;font-weight:600}
 
 /* =====================================================================
    Masaüstü / geniş ekran (≥1024px): telefon sütunu yerine web düzeni.

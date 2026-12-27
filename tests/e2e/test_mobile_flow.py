@@ -400,3 +400,37 @@ def test_voice_and_shared_link(base_url):
         other.click("#inDlg .cta"); expect(other.locator("#onbDlg")).to_be_visible(); expect(other.locator("#list li")).to_have_count(5)
         other.goto(base_url + "#liste=bozuk!!"); other.wait_for_timeout(300); expect(other.locator("#inDlg")).to_be_hidden()
         b.close()
+
+
+def test_health_compare(page):
+    pg = page
+    onboard(pg); set_location(pg)
+    pg.click("#btnHealth"); pg.click('.h-types button:has-text("Sürülebilir çikolata")')
+    expect(pg.locator(".h-list li").first).to_be_visible()
+    grades = pg.locator(".h-list .grade").all_inner_texts(); assert grades == sorted(grades)
+    expect(pg.locator(".h-price").first).to_have_text("")       # barkod sahte serviste yok: fiyat uydurulmaz
+    pg.click(".why summary >> nth=0"); expect(pg.locator(".why li").first).to_be_visible()
+    pg.click(".h-list .add-btn >> nth=0"); expect(pg.locator("#listCount")).to_have_text("1")
+    pg.click("#hBody .link"); pg.fill("#hBody input", "çay"); pg.press("#hBody input", "Enter")
+    expect(pg.locator(".tips li")).to_have_count(3)
+    pg.click("#hX"); assert pg.errors == []
+
+
+def test_shopping_mode_usual_and_price_change(page):
+    pg = page
+    onboard(pg); set_location(pg)
+    pg.click('#recipes .rcard:has-text("Tavuk sote")'); pg.click("#rcAdd")
+    pg.click("#btnFind"); pg.wait_for_selector(".go-btn", timeout=20000)
+    # Bir hafta önceye taşı: aynı ürün o zaman 10 TL daha pahalıydı
+    pg.evaluate("""() => { const s = JSON.parse(localStorage['ucuzsepet.v2']); for (const u of Object.values(s.usual)) { u.at -= 6e8; u.pat -= 6e8; u.price += 10 }
+                   localStorage['ucuzsepet.v2'] = JSON.stringify(s) }""")
+    pg.reload(); pg.click("#btnRecalc")
+    expect(pg.locator(".chg-note")).to_contain_text("4 ürün ucuzladı")
+    pg.click(".go-btn"); expect(pg.locator(".go-list button")).to_have_count(4)
+    pg.click(".go-list button >> nth=0"); expect(pg.locator("#goCount")).to_contain_text("4 üründen 1")
+    for i in range(1, 4): pg.click(f".go-list button >> nth={i}")
+    expect(pg.locator("#goCount")).to_have_text("Hepsi tamam")
+    pg.click("#goEnd"); expect(pg.locator("#list li")).to_have_count(0)
+    expect(pg.locator("#btnUsual")).to_contain_text("(4)")
+    pg.click("#btnUsual"); pg.click("#swAll"); pg.click("#swGo"); expect(pg.locator("#list li")).to_have_count(4)
+    assert pg.errors == []

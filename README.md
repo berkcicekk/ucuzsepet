@@ -25,6 +25,9 @@ Kurulum ve üyelik yok. Telefonda siteyi açıp "Ana ekrana ekle" dersen uygulam
 | **Listeyi gönder** | Bağlantıyı WhatsApp'tan yolla, karşındaki tek dokunuşla alsın. |
 | **Kaydırarak liste** | Ürün kartını sağa kaydır, listene girsin. Sola kaydır, geç. |
 | **Doğru ürünü seçer** | Krema ararken bitkisel krema, tavuk ararken soslu tavuk getirmez. Paket boyu farklıysa kilo ve litre fiyatına bakar. |
+| **Hangisi daha iyi?** | Bisküviden yoğurda 16 türde ürünleri içeriğine göre A'dan E'ye sıralar, nedenini tek cümleyle söyler. |
+| **Alışveriş ekranı** | Rafta kocaman yazılı, ekranı kapanmayan liste. |
+| **Her zamankiler** | Sık aldıkların tek dokunuşla listende. Fiyatı değişeni de söyler. |
 | **Bölmeye değer mi?** | İkinci markete gitmek birkaç lira kazandırıyorsa "tek market yeter" der. Değiyorsa yürüyüş rotasını çıkarır. |
 | **29 tarif, haftalık menü** | Tarifi seç, malzemesi kişi sayısına göre listene eklensin. |
 | **Evdekiler** | Evde olanı işaretle, bir daha listeye girmesin. |
@@ -66,4 +69,4 @@ Mimari, API uçları, seçim kuralları, güvenlik ve yayınlama: **[docs/GELIST
 
 ---
 
-Fiyatlar [marketfiyati.org.tr](https://marketfiyati.org.tr) verisidir ve kasadakinden farklı olabilir. Bu proje bağımsızdır, marketlerle veya marketfiyati.org.tr ile resmî bir bağı yoktur. Ekran görüntülerindeki fiyatlar 5 Aralık 2026 tarihli örneklerdir, şube adları temsilîdir. Yemek fotoğrafları [Unsplash](https://unsplash.com), yazı tipi [Inter](https://rsms.me/inter/) (OFL).
+Fiyatlar [marketfiyati.org.tr](https://marketfiyati.org.tr) verisidir ve kasadakinden farklı olabilir. Bu proje bağımsızdır, marketlerle veya marketfiyati.org.tr ile resmî bir bağı yoktur. Ekran görüntülerindeki fiyatlar 5 Aralık 2026 tarihli örneklerdir, şube adları temsilîdir. İçerik notları [Open Food Facts](https://world.openfoodfacts.org) verisidir (ODbL), gönüllüler girer, tıbbi tavsiye değildir. Yemek fotoğrafları [Unsplash](https://unsplash.com), yazı tipi [Inter](https://rsms.me/inter/) (OFL).
