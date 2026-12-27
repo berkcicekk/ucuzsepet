@@ -349,8 +349,16 @@ $("addForm").addEventListener("submit", (e) => {
   if (addItem($("newItem").value)) { save(); renderList(); $("newItem").value = ""; }
 });
 $("btnClear").addEventListener("click", () => {
-  if (!state.items.length) return;
-  undoable("Liste temizlendi", () => { state.items = []; state.plan = []; });
+  if (!state.items.length && !state.plan.length) return;
+  // Eski listenin hesabı da kalkar; harcama geçmişi durur. "Geri al" ikisini de getirir.
+  const old = { items: state.items, plan: state.plan, res: lastResults, loc: lastLoc, at: lastAt };
+  const put = (o) => {
+    state.items = o.items; state.plan = o.plan; lastResults = o.res; lastLoc = o.loc; lastAt = o.at;
+    save(); saveResults(); renderList(); if (lastResults) renderResults();
+    setTab(state.tab);
+  };
+  put({ items: [], plan: [], res: null, loc: null, at: 0 });
+  toast("Liste sıfırlandı", 6000, { label: "Geri al", fn: () => put(old) });
 });
 $("btnUncheck").addEventListener("click", () => { state.items.forEach((i) => { delete i.done; }); save(); renderList(); if (lastResults) renderSummary(); });
 
@@ -1360,6 +1368,7 @@ function tiltCards() {
 { let raf = 0; $("recipes").addEventListener("scroll", () => { raf ||= requestAnimationFrame(() => { raf = 0; tiltCards(); }); }, { passive: true });
   window.addEventListener("resize", tiltCards); }
 document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.go)));
+$("btnHome").addEventListener("click", () => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); setTab("kesfet"); });
 $("btnGoKesfet").addEventListener("click", () => setTab("kesfet"));
 $("btnRecalc").addEventListener("click", findCheapest);
 

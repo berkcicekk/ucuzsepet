@@ -13,13 +13,13 @@
 <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
 <title>UcuzSepet</title>
-<link rel="stylesheet" href="static/style.css?v=25">
+<link rel="stylesheet" href="static/style.css?v=26">
 </head>
 <body>
 <header class="top">
   <div class="brand-col">
     <div id="today" class="mono-sm"></div>
-    <div class="brand"><img class="logo-ic" src="static/icons/logo-96.png" alt="" width="32" height="32">ucuzsepet</div>
+    <button id="btnHome" class="brand" type="button" aria-label="ucuzsepet, ana sayfaya dön"><img class="logo-ic" src="static/icons/logo-96.png" alt="" width="32" height="32">ucuzsepet</button>
   </div>
   <button id="btnLoc" class="pill" type="button">Konum seç</button>
 </header>
@@ -74,7 +74,6 @@
           <button id="btnPantry" class="link" type="button"><span id="pantryCount">Evdekiler</span></button>
           <button id="btnUncheck" class="link hidden" type="button">İşaretleri kaldır</button>
           <button id="btnSavePkg" class="link" type="button">Paket yap</button>
-          <button id="btnClear" class="link danger" type="button">Temizle</button>
         </div>
       </div>
       <p id="doneInfo" class="done-info" aria-live="polite"></p>
@@ -87,6 +86,9 @@
       <ul id="list" class="list"></ul>
       <p class="mono-sm muted hint">Markette aldıklarına dokunup işaretleyebilirsin</p>
       <button id="btnToPantry" class="btn-wide hidden to-pantry" type="button">Alınanları kilere taşı</button>
+      <button id="btnClear" class="btn-wide reset" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>Listeyi sıfırla
+      </button>
       <p id="empty" class="empty">Listen boş. Keşfet'ten bir tarif ya da paket seç, veya yukarıdan ürün ekle.</p>
     </section>
   </div>
@@ -283,8 +285,8 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=25"></script>
-<script src="static/pick.js?v=25"></script>
-<script src="static/app.js?v=25"></script>
+<script src="static/direct.js?v=26"></script>
+<script src="static/pick.js?v=26"></script>
+<script src="static/app.js?v=26"></script>
 </body>
 </html>

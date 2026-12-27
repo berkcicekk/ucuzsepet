@@ -992,6 +992,13 @@ section{margin-top:44px}
 .sp-col.cur i{background:var(--brand)}
 @media (prefers-color-scheme:dark){.sp-col.cur i{background:var(--lime)}}
 
+/* logo = ana sayfa; listeyi sıfırla */
+#btnHome{padding:0;border:0;background:none;color:inherit;cursor:pointer;text-align:left}
+#btnHome:active{opacity:.6}
+.btn-wide.reset{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;background:none;color:var(--danger);box-shadow:inset 0 0 0 1.5px var(--line)}
+.reset svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.no-items .reset{display:none}
+
 /* kaydırma ekranı: marka rengi sahne */
 .swipe-full,.swipe-full::backdrop{background:var(--brand)}
 .swipe-full{color:#fff}

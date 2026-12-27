@@ -270,3 +270,24 @@ def test_dock_and_hello(page):
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")  # yatay taşma yok
     pg.click("#btnPantry2"); expect(pg.locator("#pantryDlg")).to_be_visible()
     assert pg.errors == []
+
+
+def test_reset_and_logo_home(page):
+    """Listeyi sıfırla: liste ve hesap gider, geri alınabilir. Logo ana sayfaya döner."""
+    pg = page
+    onboard(pg)
+    pg.click('#recipes .rcard:has-text("Tavuk sote")'); pg.click("#rcAdd")
+    set_location(pg); pg.click("#btnFind"); pg.wait_for_selector('[data-tab="sepet"] .hero', timeout=20000)
+    pg.click('.tabbar button[data-go="liste"]'); pg.click("#btnClear")
+    expect(pg.locator("#list li")).to_have_count(0)
+    expect(pg.locator("#btnClear")).to_be_hidden()
+    pg.click(".toast-act")
+    expect(pg.locator("#list li")).to_have_count(4)
+    pg.click('.tabbar button[data-go="sepet"]'); expect(pg.locator(".hero .big")).to_be_visible()
+    pg.click('.tabbar button[data-go="liste"]'); pg.click("#btnClear")
+    pg.reload()
+    expect(pg.locator("#list li")).to_have_count(0)
+    pg.click('.tabbar button[data-go="sepet"]'); expect(pg.locator("#sepetEmpty")).to_be_visible()
+    pg.click("#btnHome")
+    expect(pg.locator("#hello")).to_be_visible()
+    assert pg.errors == []
