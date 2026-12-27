@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- kâğıt dokusu: ince gren -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="1.2"/>
+    </filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f86ff"/>
+      <stop offset="1" stop-color="#0a63e8"/>
+    </linearGradient>
+    <clipPath id="tile"><rect id="tileR" x="0" y="0" width="1024" height="1024" rx="0"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+
+    <g id="art" transform="translate(-34 -30)">
+      <!-- sert kâğıt gölgesi (sepet + içerik) -->
+      <g fill="#0752c4">
+        <polygon points="300,600 840,600 770,880 380,880"/>
+        <polygon points="470,640 420,380 470,372 540,640"/>
+        <polygon points="600,620 640,350 700,360 690,620"/>
+        <polygon points="700,610 820,380 870,404 790,640"/>
+        <path d="M352 590 C 380 300, 700 300, 740 590" fill="none" stroke="#0752c4" stroke-width="50" stroke-linecap="round"/>
+      </g>
+
+      <!-- sap -->
+      <path d="M312 556 C 340 266, 664 266, 700 556" fill="none" stroke="#f2a516" stroke-width="50" stroke-linecap="round"/>
+      <path d="M320 548 C 348 284, 656 284, 690 548" fill="none" stroke="#ffd15c" stroke-width="30" stroke-linecap="round"/>
+
+      <!-- ekmek (baget) -->
+      <polygon points="640,590 762,328 812,350 708,604" fill="#e9a35b"/>
+      <polygon points="640,590 762,328 778,335 664,596" fill="#f6c27e"/>
+      <polygon points="738,388 770,402 760,420 728,406" fill="#c97a38"/>
+      <polygon points="716,440 748,454 738,472 706,458" fill="#c97a38"/>
+      <polygon points="694,492 726,506 716,524 684,510" fill="#c97a38"/>
+
+      <!-- yeşillik -->
+      <polygon points="520,580 560,330 610,420 600,590" fill="#16a34a"/>
+      <polygon points="560,330 610,420 588,470" fill="#0f7a37"/>
+      <polygon points="560,590 640,360 676,450 640,600" fill="#22c55e"/>
+      <polygon points="640,360 676,450 652,486" fill="#15803d"/>
+      <polygon points="500,590 470,420 540,480 560,600" fill="#4ade80"/>
+
+      <!-- havuç -->
+      <polygon points="372,350 408,330 506,600 452,612" fill="#ff7a1a"/>
+      <polygon points="372,350 390,340 478,606 452,612" fill="#ffa04d"/>
+      <polygon points="412,438 440,430 444,442 416,450" fill="#e0600b"/>
+      <polygon points="436,508 462,500 466,512 440,520" fill="#e0600b"/>
+      <polygon points="378,346 330,250 372,292" fill="#16a34a"/>
+      <polygon points="390,340 384,226 410,300" fill="#22c55e"/>
+      <polygon points="402,334 452,248 424,322" fill="#15803d"/>
+      <!-- kâğıt kenarı vurgusu -->
+      <polygon points="372,350 378,347 470,610 462,611" fill="#fff4e6" opacity=".9"/>
+
+      <!-- sepet gövdesi: dilimli kâğıt -->
+      <polygon points="262,566 802,566 730,846 334,846" fill="#ffb627"/>
+      <polygon points="352,566 412,566 418,846 372,846" fill="#f29e14"/>
+      <polygon points="472,566 532,566 518,846 470,846" fill="#f29e14"/>
+      <polygon points="592,566 652,566 620,846 572,846" fill="#f29e14"/>
+      <polygon points="712,566 772,566 718,846 676,846" fill="#f29e14"/>
+      <!-- yatay örgü bandı -->
+      <polygon points="286,680 778,680 768,716 296,716" fill="#ffc94d" opacity=".95"/>
+      <!-- ağız kenarı -->
+      <polygon points="240,540 824,540 812,600 252,600" fill="#ffd15c"/>
+      <polygon points="240,540 824,540 822,552 242,552" fill="#fff1c7"/>
+      <polygon points="252,600 812,600 806,612 258,612" fill="#e08a00" opacity=".7"/>
+
+      <!-- fiyat etiketi: ip -->
+      <path d="M690 548 C 716 610, 742 640, 756 668" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+      <!-- etiket gölgesi -->
+      <g transform="rotate(-14 790 760)">
+        <path d="M714 680 L 866 680 L 866 840 L 714 840 L 664 760 Z" fill="#0752c4" transform="translate(22 22)"/>
+        <path d="M714 680 L 866 680 L 866 840 L 714 840 L 664 760 Z" fill="#ffffff"/>
+        <path d="M714 680 L 866 680 L 866 690 L 718 690 L 670 760 L 664 760 Z" fill="#e8f0ff"/>
+        <circle cx="712" cy="760" r="13" fill="#1f86ff"/>
+        <!-- ₺ : dikey gövde, alttan sağa kıvrılan kuyruk, gövdeyi kesen iki eğik çizgi -->
+        <g fill="none" stroke="#0a63e8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M792 700 L 792 816 C 828 816, 852 796, 852 758"/>
+          <path d="M770 756 L 826 734"/>
+          <path d="M770 784 L 826 762"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- gren dokusu -->
+    <rect width="1024" height="1024" fill="#fff" filter="url(#grain)"/>
+  </g>
+</svg>
