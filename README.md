@@ -28,6 +28,7 @@ Kurulum ve üyelik yok. Telefonda "Yükle"ye dokunursan ana ekranına iner, uygu
 | **Hangisi daha iyi?** | Bisküviden yoğurda 16 türde ürünleri içeriğine göre A'dan E'ye sıralar, nedenini tek cümleyle söyler. |
 | **Alışveriş ekranı** | Rafta kocaman yazılı, ekranı kapanmayan liste. |
 | **Her zamankiler** | Sık aldıkların tek dokunuşla listende. Fiyatı değişeni de söyler. |
+| **Reyon reyon liste** | Ürünler sebze, et, süt, bakliyat gibi bölümlere kendiliğinden ayrılır. Her ürünün en ucuz ve en pahalı fiyatı yan yana durur. |
 | **Bölmeye değer mi?** | İkinci markete gitmek birkaç lira kazandırıyorsa "tek market yeter" der. Değiyorsa yürüyüş rotasını çıkarır. |
 | **29 tarif, haftalık menü** | Tarifi seç, malzemesi kişi sayısına göre listene eklensin. |
 | **Evdekiler** | Evde olanı işaretle, bir daha listeye girmesin. |

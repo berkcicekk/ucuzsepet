@@ -480,3 +480,22 @@ def test_ads_off_then_demo(page, base_url):
     pg.evaluate("() => { state.extraUntil = 0; state.extraUsed = ['menu', 'history']; }")
     pg.click("#results summary >> nth=0"); pg.click("#results .hist .link >> nth=0")
     expect(pg.locator("#extraTitle")).to_have_text("Fiyat geçmişi")
+
+
+def test_aisles_and_price_table(page, base_url):
+    """Liste reyonlara ayrılır; hesaptan sonra listede ve sepette en ucuz / en pahalı görünür, açılan sıra ucuzdan pahalıya gider."""
+    pg = page
+    pg.goto(base_url); onboard(pg); set_location(pg)
+    pg.click('#recipes .rcard:has-text("Tavuk sote")'); pg.click("#rcAdd"); pg.click('.tabbar [data-go="liste"]')
+    heads = pg.locator("#list .aisle-h"); expect(heads).to_have_count(2)
+    expect(heads.nth(0)).to_contain_text("Sebze ve meyve"); expect(heads.nth(1)).to_contain_text("Et, tavuk ve balık")
+    expect(pg.locator("#list .li-pr")).to_have_count(0)  # fiyat hesaplanmadan uydurulmaz
+    pg.click("#btnFind"); pg.wait_for_selector(".go-btn")
+    expect(pg.locator("#results .aisle-h")).to_have_count(2)
+    assert pg.locator("#results .it-lh .lo").count() >= 1
+    pg.evaluate("() => document.querySelectorAll('#results details').forEach((d) => { d.open = true; })")
+    money = "(l) => [...l.querySelectorAll('li b')].map((b) => +b.textContent.replace(/[^0-9,]/g, '').replace(',', '.'))"
+    ranks = [pg.locator("#results .rank").nth(i).evaluate(money) for i in range(pg.locator("#results .rank").count())]
+    assert ranks and all(r == sorted(r) and len(r) > 1 for r in ranks)
+    pg.reload(); pg.click('.tabbar [data-go="liste"]')
+    assert pg.locator("#list .li-pr").count() >= 1  # yeniden açılınca da durur

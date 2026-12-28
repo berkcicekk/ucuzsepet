@@ -15,7 +15,7 @@
 <title>UcuzSepet</title>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preload" href="static/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="static/style.css?v=35">
+<link rel="stylesheet" href="static/style.css?v=36">
 </head>
 <body>
 <header class="top">
@@ -102,7 +102,7 @@
         <button id="btnScan" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7.5 8v8M11 8v8M13.5 8v8M16.5 8v8"/></svg><span>Barkod okut</span></button>
       </div>
       <div id="plan" class="chips hidden" aria-label="Planlanan tarifler"></div>
-      <ul id="list" class="list"></ul>
+      <div id="list"></div>
       <p class="mono-sm muted hint">Markette aldıklarına dokunup işaretleyebilirsin</p>
       <button id="btnToPantry" class="btn-wide hidden to-pantry" type="button">Alınanları kilere taşı</button>
       <button id="btnSendList" class="btn-wide send" type="button">
@@ -128,8 +128,10 @@
     <section id="resultsWrap" class="hidden">
       <div class="sec-head"><h2>Sepetin</h2><button id="btnRecalc" class="link" type="button">Yeniden hesapla</button></div>
       <div id="summary"></div>
-      <div class="sec-head"><h2>Ürün ürün</h2></div>
+      <div class="sec-head"><h2>Fiyat tablosu</h2></div>
+      <p class="muted tbl-hint">Bütün marketleri görmek için ürüne dokun.</p>
       <div id="results"></div>
+      <div id="summary2"></div>
     </section>
     <section id="spendWrap" class="hidden">
       <div class="sec-head"><h2>Harcama geçmişi</h2><span class="mono-sm muted">son 6 ay</span></div>
@@ -377,11 +379,12 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=35"></script>
-<script src="static/pick.js?v=35"></script>
-<script src="static/add.js?v=35"></script>
-<script src="static/saglik.js?v=35"></script>
-<script src="static/ads.js?v=35"></script>
-<script src="static/app.js?v=35"></script>
+<script src="static/direct.js?v=36"></script>
+<script src="static/pick.js?v=36"></script>
+<script src="static/add.js?v=36"></script>
+<script src="static/saglik.js?v=36"></script>
+<script src="static/reyon.js?v=36"></script>
+<script src="static/ads.js?v=36"></script>
+<script src="static/app.js?v=36"></script>
 </body>
 </html>

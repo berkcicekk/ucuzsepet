@@ -8,6 +8,7 @@
 | `app/static/app.js` | Arayüz ve durum (localStorage) |
 | `app/static/pick.js` | Hangi ürünlerin kıyaslanacağı (saf fonksiyonlar, node ile test edilir) |
 | `app/static/add.js` | Konuşma ve metin ayrıştırma, liste bağlantısı, barkod çözme |
+| `app/static/reyon.js` | Ürün adından reyon bulma ve listeyi gruplama |
 | `app/static/saglik.js` | İçerik karşılaştırma: sıralama ve sade cümleler |
 | `scripts/saglik_veri.py` | Open Food Facts dökümünden Türkiye ürünleri (haftalık, `saglik.yml`) |
 | `app/static/direct.js` | Sunucusuz sürümde `/api/*` uçlarının tarayıcıdaki karşılığı |

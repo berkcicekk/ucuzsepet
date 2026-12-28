@@ -318,14 +318,39 @@ function addItem(name, qty = 1) {
   return true;
 }
 
+// ---------------------------------------------------------------- reyonlar ve en ucuz / en pahalı
+const reyonlar = (items, nameOf, catOf) => window.UcuzSepetReyon.group(items, nameOf, catOf);
+const aisleHead = (g) => el("h3", { class: "aisle-h" }, el("span", { "aria-hidden": "true" }, g.emo), g.title, el("small", {}, String(g.items.length)));
+// Her zincirin bu ürün için en ucuz teklifi, ucuzdan pahalıya. Paket boyları farklıysa seçilen paketin miktarına çevrilir (approx).
+function ranked(r, qty = r.item.qty) {
+  const pick = cheapest(r.pick), byUnit = pick.unitPriceValue > 0, best = {};
+  // Birim fiyat yoksa farklı ürünler kıyaslanamaz: yalnızca aynı ürünün fiyatlarına bakılır.
+  for (const p of byUnit ? [r.pick, ...r.comparable] : [r.pick]) for (const o of p.offers) {
+    if (byUnit && p !== r.pick && !(o.unit === pick.unit && o.unitPriceValue > 0)) continue;
+    const cost = p === r.pick ? o.price * qty : (eqCost(r, o) / r.item.qty) * qty;
+    if (!best[o.market] || cost < best[o.market].cost - 0.005) best[o.market] = { o, p, cost, approx: p !== r.pick && Math.abs(cost - o.price * qty) > 0.01 };
+  }
+  best[pick.market] = { o: pick, p: r.pick, cost: pick.price * qty, approx: false }; // seçtiğimiz ürün tabloda hep görünsün
+  return Object.values(best).sort((a, b) => a.cost - b.cost);
+}
+function lowHigh(rk) {
+  const cell = (cls, label, x) => el("div", { class: "lh " + cls }, el("small", {}, label), el("b", {}, (x.approx ? "≈ " : "") + tl(x.cost)), el("span", {}, MARKET_LABEL[x.o.market] || x.o.market));
+  const lo = rk[0], hi = rk.at(-1);
+  if (rk.length < 2) return [cell("lo", "Tek markette", lo)];
+  if (hi.cost - lo.cost < 0.01) return [cell("lo", "Her yerde aynı", lo)];
+  return [cell("lo", "En ucuz", lo), cell("hi", "En pahalı", hi)];
+}
+
 function renderList() {
-  const ul = $("list"); ul.replaceChildren();
-  state.items.forEach((it, idx) => {
+  const fresh = lastAt && Date.now() - lastAt < 864e5; // dünkünden eski fiyat listede gösterilmez
+  const res = new Map((lastResults || []).filter((r) => r.pick).map((r) => [r.item.name, r]));
+  const row = (it) => {
     const set = (q) => {
-      if (q < 1) return undoable(`${it.name} silindi`, () => state.items.splice(idx, 1));
+      if (q < 1) return undoable(`${it.name} silindi`, () => state.items.splice(state.items.indexOf(it), 1));
       it.qty = Math.min(99, q); save(); renderList();
     };
-    ul.append(el("li", { class: it.done ? "done" : "" },
+    const rk = fresh && res.has(it.name) ? ranked(res.get(it.name), it.qty) : null;
+    return el("li", { class: it.done ? "done" : "" },
       el("div", { class: "li-ph" }, photo(ingKey(it.name), { w: 96, h: 96, fallback: it.name[0].toLocaleUpperCase("tr-TR") })),
       // Mağazada: isme dokununca "aldım" olarak işaretlenir (Mealime/Bring! tarzı).
       el("button", { type: "button", class: "nm", "aria-pressed": String(!!it.done), title: "Aldım olarak işaretle",
@@ -334,8 +359,11 @@ function renderList() {
         it.qty > 1 ? el("button", { type: "button", "aria-label": `${it.name} azalt`, onclick: () => set(it.qty - 1) }, "−")
           : el("button", { type: "button", class: "del-1", "aria-label": `${it.name} sil`, onclick: () => set(0) }, trashIcon()),
         el("span", {}, it.qty),
-        el("button", { type: "button", "aria-label": "Arttır", onclick: () => set(it.qty + 1) }, "+"))));
-  });
+        el("button", { type: "button", "aria-label": "Arttır", onclick: () => set(it.qty + 1) }, "+")),
+      rk ? el("div", { class: "li-pr" }, ...lowHigh(rk)) : null);
+  };
+  $("list").replaceChildren(...reyonlar(state.items, (i) => i.name, (i) => res.get(i.name)?.pick.mainCategory).map((g) =>
+    el("section", { class: "aisle" }, aisleHead(g), el("ul", { class: "list" }, ...g.items.map(row)))));
   $("empty").classList.toggle("hidden", state.items.length > 0);
   renderPlan();
   const n = state.items.length, done = state.items.filter((i) => i.done).length;
@@ -964,12 +992,14 @@ function renderSummary() {
       el("div", { class: "big" }, tl(total)),
       el("div", { class: "meta" }, `${ok.length} ürün, ${storeList.length} market`),
       lastAt ? el("div", { class: "meta" }, `Hesaplandı: ${ago(lastAt)}${staleNote()}`) : null,
-      saved > 0.5 ? el("div", { class: "saved" }, `En pahalı şubeye göre ${tl(saved)} daha ucuz`) : null,
+      saved > 0.5 ? el("div", { class: "saved" }, `Aynı ürünlerin en pahalısına göre ${tl(saved)} kârdasın`) : null,
       budget ? el("div", { class: "budget" + (diff < 0 ? " over" : "") },
         el("div", { class: "bar" }, el("i", { style: `width:${Math.min(100, (total / budget) * 100).toFixed(1)}%` })),
         el("span", {}, diff >= 0 ? `Bütçe ${tl(budget)} · ${tl(diff)} kaldı` : `Bütçeyi ${tl(-diff)} aşıyor`)) : null,
       el("button", { type: "button", class: "go-btn", onclick: openGo }, "Alışverişe başla")),
     changeNote(ok),
+  ].filter(Boolean));
+  $("summary2").replaceChildren(...[
     el("button", { type: "button", class: "how-btn", onclick: openHow },
       svg("M5 20V11M12 20V4M19 20v-6"), "Bu fiyatı nasıl bulduk?", el("i", { "aria-hidden": "true" }, "›")),
     advice, route,
@@ -1041,14 +1071,14 @@ async function loadHistory(box, p, o) {
 }
 
 function renderItems() {
-  $("results").replaceChildren(...lastResults.map((r) => {
-    const head = (right) => el("summary", {},
+  const row = (r) => {
+    const head = (...right) => el("summary", {},
       el("div", {}, el("div", { class: "it-title" }, `${r.item.qty > 1 ? r.item.qty + " × " : ""}${r.item.name}`),
-        el("div", { class: "it-sub" }, r.pick ? `${r.pick.title}` : "")), right);
+        el("div", { class: "it-sub" }, r.pick ? `${r.pick.title}` : "")), ...right);
     if (r.error) return el("details", { class: "box" }, head(el("span", { class: "warn" }, "hata")), el("div", { class: "inner warn" }, r.error));
     if (!r.pick) return el("details", { class: "box" }, head(el("span", { class: "warn" }, "yok")), el("div", { class: "inner it-sub" }, "Yakında bulunamadı. Farklı bir isimle dene."));
 
-    const p = r.pick, o = cheapest(p);
+    const p = r.pick, o = cheapest(p), rk = ranked(r), top = rk.at(-1).cost, diff = priceDiff(r);
     const img = p.imageUrl?.startsWith("https://cdn.marketfiyati.org.tr/") ? el("img", { src: p.imageUrl, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" }) : null;
     const picker = el("select", { class: "picker", "aria-label": "Başka ürün seç" },
       ...r.comparable.map((c, i) => { const co = cheapest(c); return el("option", { value: i }, `${c.title} — ${tl(co.price)}${co.unitPrice ? " (" + co.unitPrice + ")" : ""} · ${MARKET_LABEL[co.market] || co.market}`); }));
@@ -1057,20 +1087,25 @@ function renderItems() {
     picker.addEventListener("change", () => { r.pick = r.comparable[+picker.value]; rememberPick(r); renderResults(); });
 
     return el("details", { class: "box" },
-      head(el("span", { class: "it-price" }, tl(o.price * r.item.qty),
-        priceDiff(r) ? el("small", { class: priceDiff(r) < 0 ? "dn" : "up" }, `${tl(Math.abs(priceDiff(r)))} ${priceDiff(r) < 0 ? "ucuzladı" : "zamlandı"}`) : null)),
+      head(el("div", { class: "it-lh" }, ...lowHigh(rk))),
       el("div", { class: "inner" },
         el("div", { class: "prod" }, img,
           el("div", {},
             el("div", {}, badge(o.market), " ", o.depotName || ""),
             el("div", { class: "it-sub" }, `${tl(o.price)}${o.unitPrice ? " · " + o.unitPrice : ""}${o.discount ? " · indirimli" : ""}`),
             el("div", { class: "it-sub" }, `Güncelleme: ${o.indexTime || "?"}`))),
-        p.offers.length > 1 ? el("table", {}, ...p.offers.slice(0, 6).map((x) => el("tr", {}, el("td", {}, badge(x.market)), el("td", {}, x.depotName || ""), el("td", { class: "r" }, tl(x.price))))) : null,
+        diff ? el("p", { class: "chg " + (diff < 0 ? "dn" : "up") }, `Geçen sefere göre ${tl(Math.abs(diff))} ${diff < 0 ? "ucuzladı" : "zamlandı"}`) : null,
+        rk.length > 1 ? el("ol", { class: "rank", "aria-label": "Ucuzdan pahalıya marketler" }, ...rk.map((x, i) => el("li", { class: i ? "" : "win", style: `--w:${((x.cost / top) * 100).toFixed(1)}%` },
+          el("div", {}, badge(x.o.market), el("b", {}, (x.approx ? "≈ " : "") + tl(x.cost))),
+          x.p !== p ? el("small", {}, x.p.title) : null, el("i", { "aria-hidden": "true" })))) : null,
+        rk.some((x) => x.approx) ? el("p", { class: "it-sub" }, "≈ Paketi farklı, aynı miktara çevrildi.") : null,
         cheaperPack(r, o),
         histBox(p, o),
         picker,
         el("div", { class: "it-sub" }, `Birim: ${r.unit || "?"} · ${r.comparable.length} seçenek`)));
-  }));
+  };
+  $("results").replaceChildren(...reyonlar(lastResults, (r) => r.item.name, (r) => r.pick?.mainCategory).map((g) =>
+    el("section", { class: "aisle" }, aisleHead(g), el("div", { class: "aisle-b" }, ...g.items.map(row)))));
 }
 
 function rememberPick(r) {
@@ -1565,7 +1600,7 @@ function renderGo() {
   $("goBar").style.width = `${n ? (done / n) * 100 : 0}%`;
   $("goList").replaceChildren(...[...groups.values()].sort((a, b) => !a.o - !b.o).map((g) => el("section", {},
     el("h4", {}, g.o ? badge(g.o.market) : "Fiyatı bulunamayanlar", g.o ? " " + (g.o.depotName || "") : ""),
-    ...g.list.map((it) => el("button", { type: "button", class: it.done ? "done" : "", "aria-pressed": String(!!it.done), onclick: () => { it.done = !it.done; save(); renderList(); renderGo(); } },
+    ...reyonlar(g.list, (i) => i.name).flatMap((x) => x.items).map((it) => el("button", { type: "button", class: it.done ? "done" : "", "aria-pressed": String(!!it.done), onclick: () => { it.done = !it.done; save(); renderList(); renderGo(); } },
       el("span", { class: "ck", "aria-hidden": "true" }, it.done ? "✓" : ""), el("span", {}, it.name), it.qty > 1 ? el("b", {}, `${it.qty} adet`) : null)))));
 }
 function openGo() { if (!state.items.length) return toast("Listen boş."); renderGo(); $("goDlg").showModal(); keepAwake(); }
