@@ -72,6 +72,6 @@ def test_static_flow(spage):
     pg.wait_for_selector('[data-tab="sepet"] .hero', timeout=20000)
     assert "₺" in pg.inner_text(".hero .big")
     pg.click('[data-go="kesfet"]')
-    pg.locator("#deals").scroll_into_view_if_needed()
+    pg.click("#btnMore"); pg.locator("#deals").scroll_into_view_if_needed()
     pg.wait_for_selector(".deal-card", timeout=15000)  # kategori + fırsat istekleri de doğrudan
     assert pg.errors == [] and pg.csp == []

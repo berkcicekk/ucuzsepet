@@ -1,10 +1,10 @@
 // UcuzSepet service worker. Hedef: ikinci açılış ağ beklemeden gelsin, markette zayıf internette de çalışsın.
 // API (/api/*) her zaman ağdan gelir; fiyatlar önbellekten gösterilmez (son sonuç zaten localStorage'da).
-const VER = "us-v36";
+const VER = "us-v37";
 const IMG_CACHE = "us-img-1"; // sürümden bağımsız: yeni sürüm çıkınca yemek fotoğrafları yeniden inmesin
 const IMG_MAX = 150;
 // Göreli yollar: hem yerel sunucuda (/) hem GitHub Pages alt yolunda (/ucuzsepet/) çalışır.
-const SHELL = ["./", "static/style.css?v=36", "static/direct.js?v=36", "static/pick.js?v=36", "static/add.js?v=36", "static/saglik.js?v=36", "static/reyon.js?v=36", "static/ads.js?v=36", "static/app.js?v=36", "static/manifest.webmanifest", "static/icons/icon-192.png", "static/icons/logo-96.png", "static/fonts/inter-latin.woff2", "static/img/sepet-3d.webp", "static/fonts/inter-latin-ext.woff2"];
+const SHELL = ["./", "static/style.css?v=37", "static/direct.js?v=37", "static/pick.js?v=37", "static/add.js?v=37", "static/saglik.js?v=37", "static/reyon.js?v=37", "static/plan.js?v=37", "static/ads.js?v=37", "static/app.js?v=37", "static/manifest.webmanifest", "static/icons/icon-192.png", "static/icons/logo-96.png", "static/fonts/inter-latin.woff2", "static/img/sepet-3d.webp", "static/fonts/inter-latin-ext.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VER).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));

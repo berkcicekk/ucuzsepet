@@ -8,6 +8,7 @@
 | `app/static/app.js` | Arayüz ve durum (localStorage) |
 | `app/static/pick.js` | Hangi ürünlerin kıyaslanacağı (saf fonksiyonlar, node ile test edilir) |
 | `app/static/add.js` | Konuşma ve metin ayrıştırma, liste bağlantısı, barkod çözme |
+| `app/static/plan.js` | Market sayısına göre sepet planı, raf fiyatı düzeltmesi, 90 gün etiketi |
 | `app/static/reyon.js` | Ürün adından reyon bulma ve listeyi gruplama |
 | `app/static/saglik.js` | İçerik karşılaştırma: sıralama ve sade cümleler |
 | `scripts/saglik_veri.py` | Open Food Facts dökümünden Türkiye ürünleri (haftalık, `saglik.yml`) |
@@ -49,6 +50,13 @@ HAR'da görülen, kullanılmayan uç: `POST /api/v2/searchSimilarProduct`. `/api
 - **Ses:** tarayıcının konuşma tanıması kullanılır. Chrome sesi kendi sunucusunda işler. Desteklemeyen tarayıcıda (ör. Firefox) düğme görünmez.
 - **Barkod:** varsa tarayıcının `BarcodeDetector`'ı, yoksa yalnızca gerektiğinde inen `vendor/zxing.min.js` (ZXing, Apache-2.0). Görüntü cihazdan çıkmaz.
 - **Liste bağlantısı:** liste adresin `#` kısmındadır, sunucuya gönderilmez. Alıcı onaylamadan eklenmez.
+
+## Fiyat hesapları
+
+- Market sınırı: önce en çok ürünü bulan, sonra aynı miktara göre en ucuz, eşitse en yakın şube(ler) seçilir.
+- Raf fiyatı cihazda `ürün|şube` ile tutulur. 7 gün sonra ya da servis o fiyatı değiştirince düşer. Düzeltmeden sonra plan, yeniden hesaplanana kadar sabit kalır.
+- Dönem etiketi: 90 gün ortalamasının %5 altı ucuz, %5 üstü pahalı. 14 günden az veride etiket yok.
+- Rafta fiyat denetimi: adrese `?kontrol=1` ekle. Aynıysa ürünü işaretle, farklıysa fiyatı düzelt, sonra "Kontrol sonucunu gönder".
 
 ## Reklam
 

@@ -15,7 +15,7 @@
 <title>UcuzSepet</title>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preload" href="static/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="static/style.css?v=36">
+<link rel="stylesheet" href="static/style.css?v=37">
 </head>
 <body>
 <header class="top">
@@ -32,6 +32,29 @@
     <!-- Karşılama bloğu: son sepet varsa tutarı, yoksa davet metnini gösterir (renderHello) -->
     <div id="hello" class="hello"></div>
     <div id="guide" class="guide" hidden></div>
+    <div class="start">
+      <form id="homeAdd" class="add">
+        <input id="homeItem" list="sugg" maxlength="200" placeholder="Ne alacaksın?" autocomplete="off" enterkeyhint="done" aria-label="Ürün adı">
+        <button type="submit" aria-label="Listeye ekle">+</button>
+      </form>
+      <h3 id="quickH"></h3>
+      <div id="quickChips" class="chips qk"></div>
+    </div>
+    <section>
+      <div class="sec-head"><h2>Tarifler</h2><span id="recipeCount" class="mono-sm muted"></span></div>
+      <div id="recipeChips" class="chips sel scroll-x deal-chips" aria-label="Tarif filtresi"></div>
+      <div id="recipes" class="rcards" role="list"></div>
+      <button id="recipeMore" class="btn-wide more-btn" type="button" hidden></button>
+    </section>
+    <!-- Yüklenebilir uygulama (PWA): yalnızca telefonda ve henüz yüklenmemişse görünür -->
+    <div id="install" class="install" hidden>
+      <img src="static/icons/icon-192.png" alt="" width="52" height="52">
+      <span><b>Telefonuna yükle</b><small>Uygulama gibi açılır</small></span>
+      <button id="btnInstall" class="in-go" type="button">Yükle</button>
+      <button id="installX" class="in-x" type="button" aria-label="Kapat">✕</button>
+    </div>
+    <button id="btnMore" class="btn-wide more-all" type="button" aria-expanded="false" aria-controls="more"><span><b id="btnMoreT">Daha fazla</b><small>Hazır paketler, haftalık menü, fırsatlar</small></span></button>
+    <div id="more" hidden>
     <div class="bento">
       <button id="btnSwipe" class="tile t-swipe" type="button">
         <span class="t-tx"><b>Kaydır,<br>listeni kur</b><small>Sağa ekle, sola geç</small></span>
@@ -50,25 +73,11 @@
         <span class="abc" aria-hidden="true"><i class="g-a">A</i><i class="g-b">B</i><i class="g-c">C</i><i class="g-d">D</i><i class="g-e">E</i></span>
       </button>
     </div>
-    <!-- Yüklenebilir uygulama (PWA): yalnızca telefonda ve henüz yüklenmemişse görünür -->
-    <div id="install" class="install" hidden>
-      <img src="static/icons/icon-192.png" alt="" width="52" height="52">
-      <span><b>Telefonuna yükle</b><small>Uygulama gibi açılır</small></span>
-      <button id="btnInstall" class="in-go" type="button">Yükle</button>
-      <button id="installX" class="in-x" type="button" aria-label="Kapat">✕</button>
-    </div>
-    <section>
-      <div class="sec-head"><h2>Tarifler</h2><span id="recipeCount" class="mono-sm muted"></span></div>
-      <div id="recipeChips" class="chips sel scroll-x deal-chips" aria-label="Tarif filtresi"></div>
-      <div id="recipes" class="rcards" role="list"></div>
-      <button id="recipeMore" class="btn-wide more-btn" type="button" hidden></button>
-    </section>
     <section>
       <div class="sec-head"><h2>Hazır paketler</h2><button id="btnProfile" class="link" type="button">Profil</button></div>
       <div id="pkgs" class="pkgs" role="list"></div>
       <p class="pkg-hint muted">Pakete dokun, ürünleri tek tek seç.</p>
     </section>
-    <aside class="ad" hidden aria-label="Reklam"><small>Reklam</small></aside>
     <section>
       <div class="sec-head"><h2>Yakındaki fırsatlar</h2><span id="dealNote" class="mono-sm muted"></span></div>
       <div id="dealChips" class="chips sel scroll-x deal-chips"></div>
@@ -78,6 +87,8 @@
       <div class="sec-head"><h2>Kategoriler</h2></div>
       <div id="cats" class="cats"></div>
     </section>
+    </div>
+    <aside class="ad" hidden aria-label="Reklam"><small>Reklam</small></aside>
   </div>
 
   <!-- LİSTE -->
@@ -168,8 +179,20 @@
     <div class="go-top"><div><h3 id="goTitle">Alışveriş</h3><p id="goCount" role="status"></p></div><button id="goX" class="sw-round" type="button" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sw-bar" aria-hidden="true"><i id="goBar"></i></div>
     <div id="goList" class="go-list"></div>
+    <button id="goCheck" class="btn-wide" type="button" hidden>Kontrol sonucunu gönder</button>
     <button id="goEnd" class="cta" type="button">Alışverişi bitir</button>
   </div>
+</dialog>
+
+<dialog id="shelfDlg" class="sheet" aria-labelledby="shTitle">
+  <form method="dialog" id="shForm" novalidate>
+    <div class="sheet-h"><h3 id="shTitle"></h3><button class="x-btn" type="button" id="shX" aria-label="Kapat">✕</button></div>
+    <p id="shInfo" class="hw-lead"></p>
+    <label>Rafta gördüğün fiyat
+      <span class="scan-row"><input id="shIn" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="ör. 24,95"><button type="submit" class="btn-wide primary">Kaydet</button></span></label>
+    <p id="shMsg" class="warn" role="alert"></p>
+    <button id="shUndo" class="btn-wide ghost" type="button" hidden>Düzeltmeyi kaldır</button>
+  </form>
 </dialog>
 
 <dialog id="scanDlg" class="sheet" aria-labelledby="scanTitle">
@@ -379,12 +402,13 @@
   </form>
 </dialog>
 
-<script src="static/direct.js?v=36"></script>
-<script src="static/pick.js?v=36"></script>
-<script src="static/add.js?v=36"></script>
-<script src="static/saglik.js?v=36"></script>
-<script src="static/reyon.js?v=36"></script>
-<script src="static/ads.js?v=36"></script>
-<script src="static/app.js?v=36"></script>
+<script src="static/direct.js?v=37"></script>
+<script src="static/pick.js?v=37"></script>
+<script src="static/add.js?v=37"></script>
+<script src="static/saglik.js?v=37"></script>
+<script src="static/reyon.js?v=37"></script>
+<script src="static/plan.js?v=37"></script>
+<script src="static/ads.js?v=37"></script>
+<script src="static/app.js?v=37"></script>
 </body>
 </html>

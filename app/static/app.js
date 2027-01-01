@@ -211,7 +211,7 @@ function loadResults() {
 }
 
 function loadState() {
-  const def = { items: [], custom: [], plan: [], chains: [], lat: "", lng: "", locName: "", distance: 3, profile: null, picks: {}, history: [], tab: "kesfet", spend: [], pantry: [], menu: null, guide: null, coach: true, usual: {}, extraUntil: 0, extraUsed: [] };
+  const def = { items: [], custom: [], plan: [], chains: [], lat: "", lng: "", locName: "", distance: 3, profile: null, picks: {}, history: [], tab: "kesfet", spend: [], pantry: [], menu: null, guide: null, coach: true, usual: {}, extraUntil: 0, extraUsed: [], stores: 0, shelf: {} };
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
     return {
@@ -232,6 +232,10 @@ function loadState() {
       coach: s.coach !== false,
       extraUntil: Number.isFinite(s.extraUntil) ? Math.min(s.extraUntil, Date.now() + EXTRA_MS) : 0,
       extraUsed: Array.isArray(s.extraUsed) ? s.extraUsed.filter((x) => typeof x === "string").slice(0, 10) : [],
+      stores: [0, 1, 2].includes(s.stores) ? s.stores : 0, // kaç markete gidilir (0: fark etmez)
+      // Rafta görülen fiyatlar: "ürün|şube" -> {price, was, at}
+      shelf: s.shelf && typeof s.shelf === "object" && !Array.isArray(s.shelf) ? Object.fromEntries(Object.entries(s.shelf)
+        .filter(([k, x]) => k.length <= 80 && x && x.price > 0 && x.was > 0 && Number.isFinite(x.at)).slice(-200)) : {},
       noInstall: s.noInstall === true, // "Telefonuna yükle" kartını kapattı
       usual: s.usual && typeof s.usual === "object" && !Array.isArray(s.usual) ? Object.fromEntries(Object.entries(s.usual)
         .filter(([k, u]) => k.length <= 60 && u && Number.isInteger(u.n) && Number.isInteger(u.q) && Number.isFinite(u.at)).slice(0, 150)) : {},
@@ -261,6 +265,7 @@ function el(tag, attrs = {}, ...children) {
   return e;
 }
 const tl = (n) => n.toLocaleString("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 2 });
+const cap = (s) => s.charAt(0).toLocaleUpperCase("tr-TR") + s.slice(1);
 const norm = (s) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("tr-TR");
 const badge = (m) => el("span", { class: "badge" }, el("i", { class: "dot m-" + String(m).replace(/[^a-z0-9_]/g, "") }), MARKET_LABEL[m] || m);
 
@@ -377,7 +382,7 @@ function renderList() {
   $("btnToPantry").classList.toggle("hidden", !done);
   const us = n ? [] : usualItems(); // en az 3 düzenli ürün oluşunca boş listede önerilir
   $("btnUsual").hidden = us.length < 3; $("btnUsual").textContent = `Her zaman aldıklarımı getir (${us.length})`;
-  renderSuggestions(); renderGuide();
+  renderSuggestions(); renderGuide(); renderQuick();
 }
 // Ekleme kutusu için öneriler: bilinen malzemeler + paket/tarif kalemleri + daha önce eklenenler.
 function renderSuggestions() {
@@ -388,6 +393,29 @@ function renderSuggestions() {
   $("sugg").replaceChildren(...[...names].filter((n) => !inList.has(n)).sort((a, b) => a.localeCompare(b, "tr")).map((n) => el("option", { value: n })));
 }
 
+// Ana sayfadaki hızlı ekleme: aynı ayrıştırma, sayfada kalır
+$("homeAdd").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const raw = $("homeItem").value, many = /[,;]/.test(raw);
+  if (many) { $("homeItem").value = ""; return addMany(window.UcuzSepetAdd.parseItems(raw, vocab()), "Ürün adı yaz."); }
+  if (!addItem(raw)) return;
+  save(); renderList(); $("homeItem").value = "";
+  toast(`${cap(norm(raw))} listende`, 2500, { label: "Listeyi aç", fn: () => setTab("liste") });
+});
+const STARTERS = ["süt", "yumurta", "ekmek", "domates", "soğan", "makarna", "yoğurt", "tavuk göğüs"];
+function renderQuick() {
+  const us = usualItems(), mine = us.length >= 3, list = mine ? us.slice(0, 10) : STARTERS.map((name) => ({ name, q: 1 }));
+  $("quickH").textContent = mine ? "Her zaman aldıkların" : "Sık alınanlar";
+  $("quickChips").replaceChildren(...list.map(({ name, q }) => {
+    const on = state.items.some((i) => i.name === name);
+    return el("button", { type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => {
+      if (on) state.items = state.items.filter((i) => i.name !== name); else if (!addItem(name, q)) return;
+      save(); renderList();
+    } }, (on ? "✓ " : "+ ") + cap(name));
+  }));
+}
+function setMore(open) { $("more").hidden = !open; $("btnMore").setAttribute("aria-expanded", String(open)); $("btnMoreT").textContent = open ? "Daha az göster" : "Daha fazla"; }
+$("btnMore").addEventListener("click", () => setMore($("more").hidden));
 $("addForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const raw = $("newItem").value;
@@ -770,6 +798,18 @@ $("btnGeo").addEventListener("click", async () => {
 
 // ---------------------------------------------------------------- seçim mantığı
 const cheapest = (p) => p.offers[0]; // backend offers'ı fiyata göre sıralı döndürür
+const P = window.UcuzSepetPlan;
+// Ürünü gerçekte nereden alacağımız: {p, o}. Market sayısı sınırlıysa en ucuz yerden farklı olabilir; hiç yoksa null.
+let buys = new Map();
+const buyOf = (r) => buys.get(r) || null;
+function planFor(limit, pins = false) {
+  const here = lastLoc && { lat: lastLoc.latitude, lng: lastLoc.longitude };
+  return P.plan((lastResults || []).map((r) => ({ pick: r.pick, comparable: r.comparable || [], qty: r.item.qty, remembered: r.remembered, pin: pins ? r.pin : null })), limit,
+    (o) => (here && Number.isFinite(o.lat) && Number.isFinite(o.lng) ? distM(here, o) : 1e6));
+}
+const unpin = () => lastResults?.forEach((r) => { delete r.pin; });
+function replan() { const b = planFor(state.stores, true); buys = new Map((lastResults || []).map((r, i) => [r, b[i]])); }
+function patchShelf() { P.applyShelf((lastResults || []).flatMap((r) => (r.pick ? [r.pick, ...r.comparable] : [])), state.shelf); }
 // Hangi ürünlerin kıyaslanacağı pick.js'te (isim, kategori, işlenmiş ürün, birim, ambalaj boyu).
 function analyze(products, kw) {
   const { unit, comparable } = window.UcuzSepetPick.comparableProducts(products, kw || "");
@@ -832,6 +872,7 @@ async function findCheapest() {
     }), CONCURRENCY);
 
     lastResults = results; lastLoc = { ...loc }; lastAt = Date.now();
+    patchShelf();
     learn(results);
     saveResults();
     renderResults();
@@ -842,41 +883,37 @@ async function findCheapest() {
 }
 
 // ---------------------------------------------------------------- sonuçlar
-function renderResults() { renderSummary(); renderItems(); }
+function renderResults() { replan(); renderSummary(); renderItems(); }
 function changeNote(ok) {
   const d = ok.map(priceDiff), down = d.filter((x) => x < 0).length, up = d.filter((x) => x > 0).length;
   if (!down && !up) return null;
   return el("p", { class: "chg-note" }, `Geçen sefere göre ${[down ? `${down} ürün ucuzladı` : "", up ? `${up} ürün zamlandı` : ""].filter(Boolean).join(", ")}.`);
 }
 
-// "Bölmek değer mi?": tüm listeyi tek şubeden almak ile en ucuz yerlerden bölmek arasındaki fark.
-// Tek şube maliyeti: o şubede her kalem için karşılaştırılabilir ürünler içindeki en ucuz teklif.
 const eqCost = (r, o) => {
   const c = cheapest(r.pick);
   return (o.unitPriceValue > 0 && c.unitPriceValue > 0 && o.unit === c.unit ? o.unitPriceValue * (c.price / c.unitPriceValue) : o.price) * r.item.qty;
 };
-function splitAdvice(ok, storeList, total) {
-  if (storeList.length < 2 || !ok.length) return null;
-  const depots = {};
-  for (const r of ok) {
-    const best = {};
-    for (const p of r.comparable) for (const o of p.offers) if (!best[o.depotId] || eqCost(r, o) < eqCost(r, best[o.depotId])) best[o.depotId] = o;
-    for (const [id, o] of Object.entries(best)) {
-      const d = (depots[id] ||= { id, market: o.market, name: o.depotName, cost: 0, n: 0 });
-      d.cost += eqCost(r, o); d.n++;
-    }
-  }
-  const full = Object.values(depots).filter((d) => d.n === ok.length).sort((a, b) => a.cost - b.cost)[0];
-  if (!full) return el("div", { class: "advice" }, el("b", {}, "Tek market yetmiyor"),
-    el("p", {}, "Listendeki ürünlerin hepsini bulunduran tek bir şube yok."));
-  const diff = full.cost - total;
-  // Eşik: ₺40 veya toplamın %5'i; altındaysa ikinci markete gitmeye değmez (varsayım, zaman/yol maliyeti).
-  const worth = diff > Math.max(40, total * 0.05);
-  return el("div", { class: "advice" + (worth ? "" : " single") },
-    el("b", {}, worth ? `Bölmek ${tl(diff)} kazandırıyor` : "Tek markete gitmen yeterli"),
-    el("p", {}, worth
-      ? `Hepsini tek şubeden (${MARKET_LABEL[full.market] || full.market} ${full.name || ""}) alırsan ${tl(full.cost)} ödersin.`
-      : `${MARKET_LABEL[full.market] || full.market} ${full.name || ""} şubesinden hepsi ${tl(full.cost)}. Bölmek sadece ${tl(Math.max(0, diff))} kazandırıyor.`));
+// "Kaç markete gidersin?": üç seçenek ve her birinin en ucuz sepete göre ne kadar fazla tuttuğu.
+// Kasa toplamları yan yana konmaz: küçük paket ya da eksik ürün toplamı düşürür, sanki ucuzmuş gibi gösterir.
+function storeChoice() {
+  const rows = [1, 2, 0].map((k) => {
+    const b = planFor(k, k === state.stores); let extra = 0, other = false;
+    b.forEach((x, i) => {
+      if (!x) return;
+      const r = lastResults[i], base = cheapest(r.pick), eq = P.sameAmount(r, x.p, x.o);
+      extra += (eq - base.price) * r.item.qty; if (x.p !== r.pick && Math.abs(eq - x.o.price) > 0.01) other = true;
+    });
+    const got = b.filter(Boolean);
+    return { k, extra, other, n: got.length, stores: new Set(got.map((x) => x.o.depotId)).size };
+  });
+  if (new Set(planFor(0).filter(Boolean).map((x) => x.o.depotId)).size < 2) return null; // zaten tek market yetiyor
+  const name = { 1: "Tek market", 2: "En fazla 2", 0: "Fark etmez" }, free = rows[2], sel = rows.find((x) => x.k === state.stores);
+  return el("div", { class: "stc" }, el("h3", { id: "stcH" }, "Kaç markete gidersin?"),
+    el("div", { class: "stc-b", role: "group", "aria-labelledby": "stcH" }, ...rows.map((x) => el("button", { type: "button", class: x.k === state.stores ? "on" : "", "aria-pressed": String(x.k === state.stores),
+      onclick: () => { state.stores = x.k; unpin(); save(); saveResults(); renderResults(); $("summary").querySelector(".stc .on")?.focus({ preventScroll: true }); } },
+      el("span", {}, name[x.k]), el("b", {}, x.extra < 0.5 ? "en ucuz" : `+₺${Math.round(x.extra).toLocaleString("tr-TR")}`), x.n < free.n ? el("small", {}, `${free.n - x.n} ürün yok`) : null))),
+    sel.other ? el("p", { class: "it-sub" }, "Bazı ürünlerin paketi farklı boyda. Farkı aynı miktara göre hesapladık.") : null);
 }
 // Mağaza rotası: kullanıcının konumundan en yakın şubeden başlayıp sırayla (en yakın komşu) gider.
 function distM(a, b) {
@@ -960,8 +997,9 @@ function renderSummary() {
   const ok = lastResults.filter((r) => r.pick);
   const missing = lastResults.length - ok.length;
   const stores = {}; let total = 0; let oldest = null;
-  for (const r of ok) {
-    const o = cheapest(r.pick), cost = o.price * r.item.qty; total += cost;
+  const got = ok.filter(buyOf), skipped = ok.filter((r) => !buyOf(r));
+  for (const r of got) {
+    const { o } = buyOf(r), cost = o.price * r.item.qty; total += cost;
     const s = (stores[o.depotId] ||= { id: o.depotId, market: o.market, name: o.depotName, lat: o.lat, lng: o.lng, cost: 0, lines: [] });
     s.cost += cost; s.lines.push([r.item.name, r.item.qty, cost]);
     if (o.indexTime && (!oldest || o.indexTime < oldest)) oldest = o.indexTime;
@@ -972,7 +1010,7 @@ function renderSummary() {
   const diff = budget ? budget - total : null;
 
   // Tarif maliyeti: sadece tarifte kullanılan kısım (paket oranı × porsiyon × seçili ürünün paket fiyatı). Tahmini.
-  const priceOf = {}; for (const r of ok) priceOf[r.item.name] = cheapest(r.pick).price;
+  const priceOf = {}; for (const r of ok) priceOf[r.item.name] = (buyOf(r)?.o || cheapest(r.pick)).price;
   const recipeRows = state.plan.map((pl) => {
     const r = RECIPES.find((x) => x.id === pl.id);
     let cost = 0, miss = 0;
@@ -981,28 +1019,30 @@ function renderSummary() {
   });
 
   // Tasarruf: seçilen ürünlerin, aynı ürünün en pahalı şubesindeki fiyatına göre farkı (tahmini).
-  const saved = ok.reduce((sum, r) => sum + (Math.max(...r.pick.offers.map((o) => o.price)) - cheapest(r.pick).price) * r.item.qty, 0);
-  recordSpend(total, saved, ok.length, storeList.length);
-  const advice = splitAdvice(ok, storeList, total);
+  const saved = got.reduce((sum, r) => { const { p, o } = buyOf(r); return sum + (Math.max(...p.offers.map((x) => x.price)) - o.price) * r.item.qty; }, 0);
+  recordSpend(total, saved, got.length, storeList.length);
   const route = routeCard(storeList);
 
   $("summary").replaceChildren(...[
     el("div", { class: "hero" },
-      el("div", { class: "lbl" }, "En ucuz toplam"),
+      el("div", { class: "lbl" }, !state.stores ? "En ucuz toplam" : storeList.length === 1 ? "Tek markette toplam" : "2 markette toplam"),
       el("div", { class: "big" }, tl(total)),
-      el("div", { class: "meta" }, `${ok.length} ürün, ${storeList.length} market`),
+      el("div", { class: "meta" }, `${got.length} ürün, ${storeList.length} market`),
       lastAt ? el("div", { class: "meta" }, `Hesaplandı: ${ago(lastAt)}${staleNote()}`) : null,
       saved > 0.5 ? el("div", { class: "saved" }, `Aynı ürünlerin en pahalısına göre ${tl(saved)} kârdasın`) : null,
       budget ? el("div", { class: "budget" + (diff < 0 ? " over" : "") },
         el("div", { class: "bar" }, el("i", { style: `width:${Math.min(100, (total / budget) * 100).toFixed(1)}%` })),
         el("span", {}, diff >= 0 ? `Bütçe ${tl(budget)} · ${tl(diff)} kaldı` : `Bütçeyi ${tl(-diff)} aşıyor`)) : null,
       el("button", { type: "button", class: "go-btn", onclick: openGo }, "Alışverişe başla")),
+    storeChoice(),
+    skipped.length ? el("div", { class: "skip" }, el("b", {}, `${skipped.length} ürün bu ${storeList.length > 1 ? "marketlerde" : "markette"} yok, toplama dahil değil`),
+      ...skipped.map((r) => { const o = cheapest(r.pick); return el("span", {}, `${cap(r.item.name)}: ${MARKET_LABEL[o.market] || o.market}, ${tl(o.price * r.item.qty)}`); })) : null,
     changeNote(ok),
   ].filter(Boolean));
   $("summary2").replaceChildren(...[
     el("button", { type: "button", class: "how-btn", onclick: openHow },
       svg("M5 20V11M12 20V4M19 20v-6"), "Bu fiyatı nasıl bulduk?", el("i", { "aria-hidden": "true" }, "›")),
-    advice, route,
+    route,
     el("button", { type: "button", class: "btn-wide share", onclick: () => shareResult(storeList, total) }, "Listeyi paylaş"),
     missing ? el("p", { class: "warn" }, `${missing} ürün bulunamadı, toplama dahil değil.`) : null,
     ...storeList.map((s) => el("div", { class: "store" },
@@ -1049,19 +1089,48 @@ function sparkline(series) {
   svg.append(svgEl("polyline", { points: pts, fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round" }));
   return svg;
 }
-// Grocerize "Deal Rating" fikri: şimdiki fiyatı geçmişle kıyasla.
+// "Şimdi alınır mı?": şimdiki fiyat 90 günün ortalamasına göre nerede.
+const SEASON = { ucuz: ["good", "Ucuz dönem"], normal: ["mid", "Normal fiyat"], pahali: ["bad", "Pahalı dönem"] };
 function verdict(now, vals) {
-  const min = Math.min(...vals), avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-  if (now <= min) return ["good", `90 günün en düşük fiyatı`];
-  if (now <= avg * 0.97) return ["good", `Ortalamanın altında (ort. ${tl(avg)})`];
-  if (now >= avg * 1.05) return ["bad", `Ortalamanın üstünde (ort. ${tl(avg)}), beklenebilir`];
-  return ["mid", `Normal fiyat (ort. ${tl(avg)})`];
+  const st = P.stats(vals), k = P.season(now, st); if (!k) return ["mid", "Yorum yapacak kadar geçmiş yok."];
+  return [SEASON[k][0], `${SEASON[k][1]}: 90 günün ortalaması ${tl(st.avg)}`];
+}
+const LS_HIST = "ucuzsepet.hist.v1", HIST_TTL = 20 * 3600e3;
+let histMem = null, histBusy = 0; const histWait = [], histOf = new WeakMap();
+function histCache() {
+  if (!histMem) {
+    try { histMem = Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(LS_HIST) || "{}")).filter(([, x]) => x && Date.now() - x.at < HIST_TTL).slice(-150)); } catch { histMem = {}; }
+  }
+  return histMem;
+}
+function paintSeason(chip, now, st) { const k = P.season(now, st); if (!k) return; chip.textContent = SEASON[k][1]; chip.className = "sea " + SEASON[k][0]; chip.hidden = false; }
+// Yalnızca ekrana gelen satırlar için, en fazla ikişer ikişer sorulur; cevap 20 saat saklanır. Hata olursa etiket çıkmaz.
+const histObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { histObs.unobserve(e.target); histWait.push(histOf.get(e.target)); histNext(); } }), { rootMargin: "100px" });
+function askSeason(chip, p, o) {
+  if (!p.id || !o.depotId || !lastLoc) return;
+  const hit = histCache()[`${p.id}|${o.market}`];
+  if (hit) return paintSeason(chip, o.price, hit.st);
+  requestAnimationFrame(() => { const row = chip.closest("details"); if (!row) return; histOf.set(row, { chip, p, o, loc: lastLoc }); histObs.observe(row); });
+}
+async function histNext() {
+  if (histBusy >= 2 || !histWait.length) return;
+  const q = histWait.shift(), key = `${q.p.id}|${q.o.market}`;
+  if (!q.chip.isConnected) return histNext(); // liste yeniden çizilmiş
+  histBusy++;
+  try {
+    if (!histCache()[key]) {
+      const d = await api("/api/history", { ...q.loc, id: q.p.id, depots: [q.o.depotId] });
+      histCache()[key] = { at: Date.now(), st: P.stats((d.find((x) => x.market === q.o.market)?.series || []).map((x) => x[1])) };
+      try { localStorage.setItem(LS_HIST, JSON.stringify(histMem)); } catch { /* kota */ }
+    }
+    paintSeason(q.chip, q.o.price, histCache()[key].st);
+  } catch { /* etiket isteğe bağlı bilgi */ } finally { histBusy--; histNext(); }
 }
 async function loadHistory(box, p, o) {
   box.replaceChildren(el("p", { class: "it-sub" }, "Yükleniyor…"));
   try {
     const d = await api("/api/history", { ...lastLoc, id: p.id, depots: [o.depotId] });
-    const s = d.find((x) => x.market === o.market) || d[0];
+    const s = d.find((x) => x.market === o.market); // başka marketin geçmişi bu fiyatla kıyaslanmaz
     if (!s || s.series.length < 2) return box.replaceChildren(el("p", { class: "it-sub" }, "Geçmiş verisi yok."));
     const vals = s.series.map((x) => x[1]), [cls, txt] = verdict(o.price, vals);
     box.replaceChildren(sparkline(s.series),
@@ -1072,20 +1141,25 @@ async function loadHistory(box, p, o) {
 
 function renderItems() {
   const row = (r) => {
+    let extra = [];
     const head = (...right) => el("summary", {},
       el("div", {}, el("div", { class: "it-title" }, `${r.item.qty > 1 ? r.item.qty + " × " : ""}${r.item.name}`),
-        el("div", { class: "it-sub" }, r.pick ? `${r.pick.title}` : "")), ...right);
+        el("div", { class: "it-sub" }, r.pick ? (buyOf(r)?.p || r.pick).title : ""), ...extra), ...right);
     if (r.error) return el("details", { class: "box" }, head(el("span", { class: "warn" }, "hata")), el("div", { class: "inner warn" }, r.error));
     if (!r.pick) return el("details", { class: "box" }, head(el("span", { class: "warn" }, "yok")), el("div", { class: "inner it-sub" }, "Yakında bulunamadı. Farklı bir isimle dene."));
 
-    const p = r.pick, o = cheapest(p), rk = ranked(r), top = rk.at(-1).cost, diff = priceDiff(r);
+    const buy = buyOf(r), p = buy?.p || r.pick, o = buy?.o || cheapest(p), rk = ranked(r), top = rk.at(-1).cost, diff = priceDiff(r);
+    // En ucuz yerden almıyorsak (market sayısı sınırlı ya da raf fiyatı farklı) nereden alınacağı satırda yazsın.
+    const other = !buy ? "Seçtiğin markette yok" : o.market !== rk[0].o.market || Math.abs(o.price * r.item.qty - rk[0].cost) > 0.01 ? `Sepetinde: ${MARKET_LABEL[o.market] || o.market}, ${tl(o.price * r.item.qty)}` : null;
     const img = p.imageUrl?.startsWith("https://cdn.marketfiyati.org.tr/") ? el("img", { src: p.imageUrl, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" }) : null;
     const picker = el("select", { class: "picker", "aria-label": "Başka ürün seç" },
       ...r.comparable.map((c, i) => { const co = cheapest(c); return el("option", { value: i }, `${c.title} — ${tl(co.price)}${co.unitPrice ? " (" + co.unitPrice + ")" : ""} · ${MARKET_LABEL[co.market] || co.market}`); }));
     picker.value = String(r.comparable.indexOf(p));
     // Kullanıcı başka ürün seçince (ör. marine yerine sade) sonuçlar yeniden hesaplanır.
-    picker.addEventListener("change", () => { r.pick = r.comparable[+picker.value]; rememberPick(r); renderResults(); });
+    picker.addEventListener("change", () => { r.pick = r.comparable[+picker.value]; unpin(); rememberPick(r); saveResults(); renderResults(); });
 
+    const chip = el("span", { class: "sea", hidden: true }); askSeason(chip, p, o);
+    extra = [chip, other ? el("div", { class: "it-buy" }, other) : null];
     return el("details", { class: "box" },
       head(el("div", { class: "it-lh" }, ...lowHigh(rk))),
       el("div", { class: "inner" },
@@ -1093,11 +1167,12 @@ function renderItems() {
           el("div", {},
             el("div", {}, badge(o.market), " ", o.depotName || ""),
             el("div", { class: "it-sub" }, `${tl(o.price)}${o.unitPrice ? " · " + o.unitPrice : ""}${o.discount ? " · indirimli" : ""}`),
-            el("div", { class: "it-sub" }, `Güncelleme: ${o.indexTime || "?"}`))),
+            el("div", { class: "it-sub" }, o.orig ? `Rafta gördüğün fiyat. Uygulamada ${tl(o.orig.price)} yazıyordu.` : `Güncelleme: ${o.indexTime || "?"}`))),
+        el("button", { type: "button", class: "link", onclick: () => openShelf(r) }, o.orig ? "Raf fiyatını değiştir" : "Rafta fiyat farklı mıydı?"),
         diff ? el("p", { class: "chg " + (diff < 0 ? "dn" : "up") }, `Geçen sefere göre ${tl(Math.abs(diff))} ${diff < 0 ? "ucuzladı" : "zamlandı"}`) : null,
         rk.length > 1 ? el("ol", { class: "rank", "aria-label": "Ucuzdan pahalıya marketler" }, ...rk.map((x, i) => el("li", { class: i ? "" : "win", style: `--w:${((x.cost / top) * 100).toFixed(1)}%` },
           el("div", {}, badge(x.o.market), el("b", {}, (x.approx ? "≈ " : "") + tl(x.cost))),
-          x.p !== p ? el("small", {}, x.p.title) : null, el("i", { "aria-hidden": "true" })))) : null,
+          x.p !== r.pick ? el("small", {}, x.p.title) : null, el("i", { "aria-hidden": "true" })))) : null,
         rk.some((x) => x.approx) ? el("p", { class: "it-sub" }, "≈ Paketi farklı, aynı miktara çevrildi.") : null,
         cheaperPack(r, o),
         histBox(p, o),
@@ -1115,12 +1190,12 @@ function rememberPick(r) {
 }
 // Grocery Go fikri: birim fiyatı en iyi ürün seçili; ama kasada daha az ödeten (küçük paket/muadil) varsa göster.
 function cheaperPack(r, o) {
-  const alt = r.comparable.filter((c) => c !== r.pick && cheapest(c).price < o.price).sort((a, b) => cheapest(a).price - cheapest(b).price)[0];
+  const alt = state.stores ? null : r.comparable.filter((c) => c !== r.pick && cheapest(c).price < o.price).sort((a, b) => cheapest(a).price - cheapest(b).price)[0];
   if (!alt) return null;
   const ao = cheapest(alt);
   return el("div", { class: "alt" },
     el("span", {}, `Kasada daha az: ${alt.title} — ${tl(ao.price)}`, el("br"), el("small", {}, `birim fiyatı daha yüksek${ao.unitPrice ? " (" + ao.unitPrice + ")" : ""}`)),
-    el("button", { type: "button", class: "link", onclick: () => { r.pick = alt; rememberPick(r); renderResults(); } }, "Seç"));
+    el("button", { type: "button", class: "link", onclick: () => { r.pick = alt; unpin(); rememberPick(r); saveResults(); renderResults(); } }, "Seç"));
 }
 function histBox(p, o) {
   if (!p.id || !lastLoc) return null;
@@ -1469,12 +1544,12 @@ function renderGuide() {
 // Paket boyları farklı olduğundan kıyas birim fiyatla (kg/lt/adet) yapılır; tablo da aynı ölçütü gösterir.
 const UNIT_NAME = { kg: "1 kilosu", lt: "1 litresi", l: "1 litresi", adet: "1 adedi" };
 function openHow() {
-  const ok = (lastResults || []).filter((r) => r.pick); if (!ok.length) return;
-  const total = ok.reduce((s, r) => s + cheapest(r.pick).price * r.item.qty, 0);
+  const ok = (lastResults || []).filter((r) => r.pick && buyOf(r)); if (!ok.length) return;
+  const total = ok.reduce((s, r) => s + buyOf(r).o.price * r.item.qty, 0);
   const chains = {}, depots = new Set(); let newest = null;
   const rows = ok.map((r) => {
-    const pick = cheapest(r.pick), cells = {}, byUnit = pick.unitPriceValue > 0 && pick.unit in UNIT_NAME;
-    for (const p of [r.pick, ...r.comparable]) for (const o of p.offers) {
+    const pick = buyOf(r).o, cells = {}, byUnit = pick.unitPriceValue > 0 && pick.unit in UNIT_NAME;
+    for (const p of new Set([buyOf(r).p, r.pick, ...r.comparable])) for (const o of p.offers) {
       depots.add(o.depotId); if (o.indexTime && (!newest || o.indexTime > newest)) newest = o.indexTime;
       if (byUnit && !(o.unit === pick.unit && o.unitPriceValue > 0)) continue;
       if (!cells[o.market] || eqCost(r, o) < eqCost(r, cells[o.market])) cells[o.market] = o;
@@ -1492,7 +1567,7 @@ function openHow() {
     el("div", {}, el("span", {}, name), el("b", {}, (us ? "" : "≈ ") + tl(cost))), el("i", { "aria-hidden": "true" }));
   const short = (n) => n.toLocaleString("tr-TR", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
   $("howBody").replaceChildren(...[
-    el("p", { class: "hw-lead" }, `${depots.size} markette ${ok.length} ürününün fiyatına baktık. Paket boyları farklı olduğu için kilo ya da litre fiyatlarını karşılaştırıp en ucuzunu seçtik.`),
+    el("p", { class: "hw-lead" }, `${depots.size} markette ${ok.length} ürününün fiyatına baktık. Paket boyları farklı olduğu için kilo ya da litre fiyatlarını karşılaştırdık${state.stores ? `, sonra ${state.stores === 1 ? "tek markette" : "en fazla 2 markette"} en ucuza gelen sepeti kurduk` : " ve en ucuzunu seçtik"}.`),
     el("h4", {}, "Hepsini tek yerden alsaydın"),
     full.length ? el("ul", { class: "bars" }, bar("Senin sepetin", total, true), ...full.map((c) => bar(`Hepsi ${MARKET_LABEL[c.m] || c.m}`, c.cost)))
       : el("p", { class: "hw-lead" }, `Listendeki her şey tek bir markette yok. En çok ürün ${MARKET_LABEL[cols[0].m] || cols[0].m} zincirinde: ${ok.length} üründen ${cols[0].n} tanesi.`),
@@ -1591,7 +1666,7 @@ async function keepAwake() { try { wake = await navigator.wakeLock?.request("scr
 function renderGo() {
   const ok = (lastResults || []).filter((r) => r.pick), groups = new Map();
   for (const it of state.items) { // hesaplanmamış ürünler de görünsün
-    const r = ok.find((x) => x.item.name === it.name), o = r && cheapest(r.pick), k = o ? o.depotId : "";
+    const r = ok.find((x) => x.item.name === it.name), o = r && buyOf(r)?.o, k = o ? o.depotId : "";
     if (!groups.has(k)) groups.set(k, { o, list: [] });
     groups.get(k).list.push(it);
   }
@@ -1599,10 +1674,27 @@ function renderGo() {
   $("goCount").textContent = done === n && n ? "Hepsi tamam" : `${n} üründen ${done} tanesi alındı`;
   $("goBar").style.width = `${n ? (done / n) * 100 : 0}%`;
   $("goList").replaceChildren(...[...groups.values()].sort((a, b) => !a.o - !b.o).map((g) => el("section", {},
-    el("h4", {}, g.o ? badge(g.o.market) : "Fiyatı bulunamayanlar", g.o ? " " + (g.o.depotName || "") : ""),
-    ...reyonlar(g.list, (i) => i.name).flatMap((x) => x.items).map((it) => el("button", { type: "button", class: it.done ? "done" : "", "aria-pressed": String(!!it.done), onclick: () => { it.done = !it.done; save(); renderList(); renderGo(); } },
-      el("span", { class: "ck", "aria-hidden": "true" }, it.done ? "✓" : ""), el("span", {}, it.name), it.qty > 1 ? el("b", {}, `${it.qty} adet`) : null)))));
+    el("h4", {}, g.o ? badge(g.o.market) : state.stores ? "Bu marketlerde olmayanlar" : "Fiyatı bulunamayanlar", g.o ? " " + (g.o.depotName || "") : ""),
+    ...reyonlar(g.list, (i) => i.name).flatMap((x) => x.items).map((it) => {
+      const r = ok.find((x) => x.item.name === it.name), o = r && buyOf(r)?.o;
+      return el("div", { class: "go-row" },
+        el("button", { type: "button", class: "go-it" + (it.done ? " done" : ""), "aria-pressed": String(!!it.done), onclick: () => { it.done = !it.done; save(); renderList(); renderGo(); } },
+          el("span", { class: "ck", "aria-hidden": "true" }, it.done ? "✓" : ""), el("span", {}, it.name, r && o ? el("small", {}, buyOf(r).p.title) : null), it.qty > 1 ? el("b", {}, `${it.qty} adet`) : null),
+        o ? el("button", { type: "button", class: "go-pr", "aria-label": `${it.name} ${tl(o.price)}, rafta farklıysa düzelt`, onclick: () => openShelf(r) }, el("b", {}, tl(o.price)), el("small", {}, o.orig ? "düzeltildi" : "farklı mı?")) : null);
+    }))));
 }
+// Geliştirici denetimi (?kontrol=1): rafta bakılan fiyatların dökümü. ✓ işaretli = aynı, düzeltilen = farklı.
+const CHECK = new URLSearchParams(location.search).has("kontrol");
+$("goCheck").hidden = !CHECK;
+$("goCheck").addEventListener("click", async () => {
+  const rows = (lastResults || []).filter((r) => r.pick && buyOf(r)).map((r) => ({ r, ...buyOf(r), ok: !!state.items.find((i) => i.name === r.item.name)?.done }));
+  const bad = rows.filter((x) => x.o.orig), same = rows.filter((x) => !x.o.orig && x.ok), none = (lastResults || []).filter((r) => !r.pick || !buyOf(r));
+  const line = (x) => `${x.r.item.name} | ${MARKET_LABEL[x.o.market] || x.o.market} ${x.o.depotName || ""} | ${x.p.title} | uygulama ${tl(x.o.orig ? x.o.orig.price : x.o.price)}${x.o.orig ? ` | raf ${tl(x.o.price)}` : ""} | veri ${x.o.indexTime || "?"}`;
+  const text = [`Fiyat kontrolü ${new Date().toLocaleString("tr-TR")}`, `Aynı ${same.length}, farklı ${bad.length}, bakılmadı ${rows.length - same.length - bad.length}, bulunamadı ${none.length}`,
+    "", "FARKLI", ...bad.map(line), "", "AYNI", ...same.map(line), "", "BULUNAMADI", none.map((r) => r.item.name).join(", ")].join("\n");
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast("Sonuç kopyalandı"); } }
+  catch (e) { if (e?.name !== "AbortError") toast("Paylaşılamadı"); }
+});
 function openGo() { if (!state.items.length) return toast("Listen boş."); renderGo(); $("goDlg").showModal(); keepAwake(); }
 $("goX").addEventListener("click", () => $("goDlg").close());
 $("goDlg").addEventListener("close", () => { wake?.release().catch(() => {}); wake = null; if (lastResults) renderSummary(); });
@@ -1613,6 +1705,37 @@ $("goEnd").addEventListener("click", () => {
   if (!done) return;
   undoable(done === state.items.length ? "Alışveriş bitti, liste boşaltıldı" : `${done} ürün alındı, kalanlar listede`, () => { state.items = state.items.filter((i) => !i.done); if (!state.items.length) state.plan = []; });
   setTab("liste");
+});
+
+// ---------------------------------------------------------------- "Rafta farklıydı"
+let shelfRow = null, shelfSure = null;
+function openShelf(r) {
+  const b = buyOf(r) || { p: r.pick, o: cheapest(r.pick) };
+  shelfRow = { r, ...b }; shelfSure = null;
+  $("shTitle").textContent = cap(r.item.name);
+  $("shInfo").textContent = `${b.p.title}, ${MARKET_LABEL[b.o.market] || b.o.market}. Uygulamada ${tl(b.o.orig ? b.o.orig.price : b.o.price)} yazıyor.`;
+  $("shIn").value = ""; $("shMsg").textContent = ""; $("shUndo").hidden = !b.o.orig;
+  $("shelfDlg").showModal();
+}
+function saveShelf(price) {
+  const { r, p, o } = shelfRow, key = P.keyOf(p, o), was = o.orig ? o.orig.price : o.price;
+  delete state.shelf[key];
+  if (price != null && Math.abs(price - was) >= 0.005) { state.shelf[key] = { price, was, at: Date.now() }; }
+  // Kullanıcı rafın önünde: sepet başka markete kaymasın diye plan, yeniden hesaplanana kadar olduğu gibi kalır.
+  lastResults.forEach((x) => { const b = buyOf(x); if (b) x.pin = { id: b.p.id, depot: b.o.depotId }; });
+  patchShelf(); save(); saveResults(); renderResults(); renderList(); if ($("goDlg").open) renderGo();
+  $("shelfDlg").close();
+  const best = ranked(r)[0], mine = o.price * r.item.qty;
+  toast(price == null ? "Düzeltme kaldırıldı." : best.o.market !== o.market && best.cost < mine - 0.5 ? `Düzelttik. ${MARKET_LABEL[best.o.market] || best.o.market} markette ${tl(best.cost)} görünüyor.` : "Düzelttik, toplam yenilendi.", 4500);
+}
+$("shX").addEventListener("click", () => $("shelfDlg").close());
+$("shUndo").addEventListener("click", () => saveShelf(null));
+$("shForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const n = P.parsePrice($("shIn").value), o = shelfRow.o, was = o.orig ? o.orig.price : o.price;
+  if (n == null) { $("shMsg").textContent = "Fiyatı rakamla yaz, örneğin 24,95."; return; }
+  if ((n > was * 3 || n < was / 3) && shelfSure !== n) { shelfSure = n; $("shMsg").textContent = `${tl(n)} uygulamadakinden çok farklı. Doğruysa bir daha Kaydet'e dokun.`; return; } // yanlış basılan virgül
+  saveShelf(n);
 });
 
 // ---------------------------------------------------------------- her zamankiler + ucuzladı mı
@@ -1826,7 +1949,7 @@ $("recipeMore").addEventListener("click", () => { recipesAll = !recipesAll; rend
 if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
 loadResults();
 renderPkgs(); renderRecipes(); renderList(); renderLocPill();
-if (lastResults) renderResults();
+if (lastResults) { patchShelf(); renderResults(); }
 $("swipeFan").replaceChildren(...["domates", "yumurta", "tavuk göğüs"].map((k) => el("i", {}, photo(ingKey(k), { w: 240, h: 320, fallback: "" }))));
 setTab(state.tab);
 renderMenuCard(); whenNear("cats", renderCategories); whenNear("deals", loadDeals); renderPantry(); renderSpend();

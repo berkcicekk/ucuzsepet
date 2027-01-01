@@ -1,6 +1,7 @@
 """Telefon boyutunda uçtan uca akış: giriş, tarif, konum, arama, sepet, menü, kategori, fırsatlar.
 Gerçek API'ye gitmez; sahte upstream (mock_upstream.py) ve uygulama ayrı süreçlerde başlatılır."""
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -65,6 +66,12 @@ def page(base_url):
         b.close()
 
 
+def more(pg):
+    """Keşfet'teki "Daha fazla" bölümünü açar (açıksa dokunmaz)."""
+    if pg.locator("#more").is_hidden():
+        pg.click("#btnMore")
+
+
 def onboard(pg, people="2", goal="Protein"):
     pg.wait_for_selector("#onbDlg[open]")
     pg.click("#onbNext")
@@ -123,7 +130,7 @@ def test_menu_categories_deals(page):
     onboard(pg, people="1", goal="Ucuz")
     set_location(pg)
 
-    pg.locator("#deals").scroll_into_view_if_needed()  # bölüm ekrana yaklaşınca yüklenir
+    more(pg); pg.locator("#deals").scroll_into_view_if_needed()  # bölüm ekrana yaklaşınca yüklenir
     pg.wait_for_selector(".deal-card", timeout=15000)
     assert pg.locator(".deal-card .pct").count() > 0
     # Kategori filtresi
@@ -141,7 +148,7 @@ def test_menu_categories_deals(page):
     pg.locator("#catList .add-btn").first.click()
     pg.click("#catDlg .x-btn")
 
-    pg.click("#btnMenu"); pg.wait_for_selector("#menuDlg[open]")
+    more(pg); pg.click("#btnMenu"); pg.wait_for_selector("#menuDlg[open]")
     pg.click('#menuDays button:has-text("5 gün")')
     expect(pg.locator(".mrow")).to_have_count(5)
     pg.click('#menuMeals button:has-text("Kahvaltı")')
@@ -228,7 +235,7 @@ def test_swipe_builds_list(page):
     """Kaydırarak seçim: sağa sürükle = ekle, sola = geç, geri al, klavye, hepsini ekle."""
     pg = page
     onboard(pg)
-    pg.click(".pkg >> nth=0")                      # paket kaydırmalı seçimi açar
+    more(pg); pg.click(".pkg >> nth=0")                      # paket kaydırmalı seçimi açar
     expect(pg.locator("#swipeDlg")).to_be_visible()
     first = pg.inner_text("#swStack .sw-card >> nth=-1 >> h4")
     _drag(pg, 220)                                  # sağa: ekle
@@ -250,7 +257,7 @@ def test_swipe_builds_list(page):
     assert pg.locator("#list li").count() == n
     assert pg.locator(f'#list li .nm:text-is("{first.lower()}")').count() + pg.locator("#list li", has_text=first.lower()).count() >= 1
     # Kısa sürükleme karar sayılmaz, kart yerine döner
-    pg.click('[data-go="kesfet"]'); pg.click("#btnSwipe")
+    pg.click('[data-go="kesfet"]'); more(pg); pg.click("#btnSwipe")
     expect(pg.locator("#swProg")).to_contain_text("1 /")
     _drag(pg, 40)
     pg.wait_for_timeout(400)
@@ -269,7 +276,7 @@ def test_dock_and_hello(page):
         pg.click(f'.tabbar button[data-go="{tab}"]')
         expect(pg.locator(f'main [data-tab="{tab}"]')).to_be_visible()
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")  # yatay taşma yok
-    pg.click("#btnPantry2"); expect(pg.locator("#pantryDlg")).to_be_visible()
+    more(pg); pg.click("#btnPantry2"); expect(pg.locator("#pantryDlg")).to_be_visible()
     assert pg.errors == []
 
 
@@ -405,7 +412,7 @@ def test_voice_and_shared_link(base_url):
 def test_health_compare(page):
     pg = page
     onboard(pg); set_location(pg)
-    pg.click("#btnHealth"); pg.click('.h-types button:has-text("Sürülebilir çikolata")')
+    more(pg); pg.click("#btnHealth"); pg.click('.h-types button:has-text("Sürülebilir çikolata")')
     expect(pg.locator(".h-list li").first).to_be_visible()
     grades = pg.locator(".h-list .grade").all_inner_texts(); assert grades == sorted(grades)
     expect(pg.locator(".h-price").first).to_have_text("")       # barkod sahte serviste yok: fiyat uydurulmaz
@@ -426,9 +433,9 @@ def test_shopping_mode_usual_and_price_change(page):
                    localStorage['ucuzsepet.v2'] = JSON.stringify(s) }""")
     pg.reload(); pg.click("#btnRecalc")
     expect(pg.locator(".chg-note")).to_contain_text("4 ürün ucuzladı")
-    pg.click(".go-btn"); expect(pg.locator(".go-list button")).to_have_count(4)
-    pg.click(".go-list button >> nth=0"); expect(pg.locator("#goCount")).to_contain_text("4 üründen 1")
-    for i in range(1, 4): pg.click(f".go-list button >> nth={i}")
+    pg.click(".go-btn"); expect(pg.locator(".go-list .go-it")).to_have_count(4)
+    pg.click(".go-list .go-it >> nth=0"); expect(pg.locator("#goCount")).to_contain_text("4 üründen 1")
+    for i in range(1, 4): pg.click(f".go-list .go-it >> nth={i}")
     expect(pg.locator("#goCount")).to_have_text("Hepsi tamam")
     pg.click("#goEnd"); expect(pg.locator("#list li")).to_have_count(0)
     expect(pg.locator("#btnUsual")).to_contain_text("(4)")
@@ -463,17 +470,17 @@ def test_ads_off_then_demo(page, base_url):
     pg.goto(base_url); onboard(pg)
     expect(pg.locator(".ad:visible")).to_have_count(0)
     for _ in range(2):  # kapalıyken kaç kez açılırsa açılsın kilit yok
-        pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible(); pg.click("#menuDlg .x-btn")
+        more(pg); pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible(); pg.click("#menuDlg .x-btn")
     pg.goto(base_url + "/?reklam=demo")
     expect(pg.locator(".ad:visible")).to_have_count(1)
-    pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible(); pg.click("#menuDlg .x-btn")
-    pg.click("#btnMenu"); expect(pg.locator("#extraDlg")).to_be_visible()
+    more(pg); pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible(); pg.click("#menuDlg .x-btn")
+    more(pg); pg.click("#btnMenu"); expect(pg.locator("#extraDlg")).to_be_visible()
     pg.click("#extraDlg .ghost"); expect(pg.locator("#menuDlg")).to_be_hidden()
-    pg.click("#btnMenu"); pg.click("#extraDlg .primary"); pg.click(".ad-full button")  # yarıda bırakınca açılmaz
+    more(pg); pg.click("#btnMenu"); pg.click("#extraDlg .primary"); pg.click(".ad-full button")  # yarıda bırakınca açılmaz
     expect(pg.locator("#menuDlg")).to_be_hidden()
-    pg.click("#btnMenu"); pg.click("#extraDlg .primary")
+    more(pg); pg.click("#btnMenu"); pg.click("#extraDlg .primary")
     expect(pg.locator("#menuDlg")).to_be_visible(timeout=9000); pg.click("#menuDlg .x-btn")
-    pg.reload(); pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible()  # açık kaldı
+    pg.reload(); more(pg); pg.click("#btnMenu"); expect(pg.locator("#menuDlg")).to_be_visible()  # açık kaldı
     # Fiyat geçmişi aynı kilidi kullanır: süre dolmuş ve ilk hak harcanmışsa sorar
     pg.click("#menuDlg .x-btn"); set_location(pg)
     pg.click('#recipes .rcard:has-text("Tavuk sote")'); pg.click("#rcAdd"); pg.click("#btnFind"); pg.wait_for_selector(".go-btn")
@@ -499,3 +506,83 @@ def test_aisles_and_price_table(page, base_url):
     assert ranks and all(r == sorted(r) and len(r) > 1 for r in ranks)
     pg.reload(); pg.click('.tabbar [data-go="liste"]')
     assert pg.locator("#list .li-pr").count() >= 1  # yeniden açılınca da durur
+
+
+def _many_stores(route):
+    """Her ürün dört şubenin bir kısmında, farklı fiyatla: market sayısı seçimi anlamlı olsun."""
+    table = {"tavuk göğüs": {"bim-1": 200, "a101-1": 180, "migros-1": 230}, "sivri biber": {"bim-1": 60, "sok-1": 40, "migros-1": 75},
+             "domates": {"a101-1": 50, "sok-1": 45, "migros-1": 48}, "soğan": {"migros-1": 24.95, "a101-1": 30}}
+    kw = route.request.post_data_json["keyword"]
+    offers = [{"depotId": d, "depotName": d, "market": d.split("-")[0], "price": p, "unitPrice": f"{p} ₺/Kg", "unitPriceValue": p, "unit": "kg", "discount": False,
+               "lat": 41.45 + i / 1000, "lng": 31.79, "indexTime": "02.01.2027 08:00"} for i, (d, p) in enumerate(sorted(table.get(kw, {}).items(), key=lambda x: x[1]))]
+    prods = [{"id": "X" + str(len(kw)), "title": kw + " 1 Kg", "mainCategory": None, "imageUrl": None, "offers": offers}] if offers else []
+    route.fulfill(json={"products": prods, "found": len(prods)})
+
+
+def _basket(pg, base_url, query=""):
+    pg.goto(base_url + "/" + query); onboard(pg); set_location(pg)
+    pg.click('#recipes .rcard:has-text("Tavuk sote")'); pg.click("#rcAdd"); pg.click("#btnFind"); pg.wait_for_selector(".go-btn")
+
+
+def _tl(txt):
+    return float(re.sub(r"[^0-9,]", "", txt).replace(",", "."))
+
+
+def test_simple_home(page, base_url):
+    """Ana sayfada yazıp ekleme ve hazır düğmeler yeter; gerisi "Daha fazla"nın içinde."""
+    pg = page
+    pg.goto(base_url); onboard(pg)
+    expect(pg.locator("#more")).to_be_hidden(); expect(pg.locator("#recipes .rcard").first).to_be_visible()
+    pg.fill("#homeItem", "zeytin"); pg.press("#homeItem", "Enter"); expect(pg.locator("#listCount")).to_have_text("1")
+    pg.fill("#homeItem", "2 elma, muz"); pg.press("#homeItem", "Enter"); expect(pg.locator("#listCount")).to_have_text("3")
+    pg.click('#quickChips button:has-text("Süt")'); expect(pg.locator("#listCount")).to_have_text("4")
+    pg.click('#quickChips button:has-text("Süt")'); expect(pg.locator("#listCount")).to_have_text("3")
+    pg.click("#btnMore"); expect(pg.locator("#btnSwipe")).to_be_visible(); expect(pg.locator("#btnMore")).to_have_attribute("aria-expanded", "true")
+    pg.click("#btnMore"); expect(pg.locator("#more")).to_be_hidden()
+
+
+def test_store_limit(page, base_url):
+    """Market sayısı seçilince sepet gerçekten o kadar marketten kurulur; toplam, liste ve alışveriş ekranı aynı şeyi söyler."""
+    pg = page
+    pg.route("**/api/search", _many_stores); _basket(pg, base_url)
+    # Elle hesap: en ucuz 180+40+45+24,95 = 289,95. Tek markette yalnızca Migros hepsini bulur: 377,95. İkili A101+ŞOK: 295,00
+    assert pg.locator(".stc-b b").all_inner_texts() == ["+₺88", "+₺5", "en ucuz"]
+    for name, limit in (("Tek market", 1), ("En fazla 2", 2), ("Fark etmez", 9)):
+        pg.click(f'.stc-b button:has-text("{name}")')
+        expect(pg.locator(".stc-b .on")).to_contain_text(name)
+        stores = pg.evaluate("[...new Set([...buys.values()].filter(Boolean).map((b) => b.o.depotId))].length"); assert stores <= limit
+        assert pg.locator("#summary2 .checklist").count() == stores
+        total = _tl(pg.inner_text(".hero .big")); assert total == {1: 377.95, 2: 295.0, 9: 289.95}[limit]
+        assert sum(_tl(x) for x in pg.locator("#summary2 .checklist li > span:last-child").all_inner_texts()) == pytest.approx(total, abs=0.02)
+        pg.click(".go-btn"); assert pg.locator("#goList .go-it").count() == 4; pg.click("#goX")
+    pg.click('.stc-b button:has-text("Tek market")'); big = pg.inner_text(".hero .big")
+    pg.reload(); pg.click('.tabbar [data-go="sepet"]'); assert pg.inner_text(".hero .big") == big  # seçim hatırlanır
+
+
+def test_shelf_correction(page, base_url):
+    """Rafta farklı fiyat yazılınca toplam tam o fark kadar değişir, yenilemede durur, geri alınınca eskiye döner."""
+    pg = page
+    _basket(pg, base_url)
+    before = _tl(pg.inner_text(".hero .big"))
+    pg.click(".go-btn"); cell = pg.locator(".go-pr").first; old = _tl(cell.locator("b").inner_text()); cell.click()
+    pg.fill("#shIn", "abc"); pg.click("#shForm .primary"); expect(pg.locator("#shMsg")).to_contain_text("rakamla")
+    pg.fill("#shIn", str(old * 10).replace(".", ",")); pg.click("#shForm .primary"); expect(pg.locator("#shMsg")).to_contain_text("çok farklı")
+    new = round(old + 7.5, 2); pg.fill("#shIn", f"{new}".replace(".", ",")); pg.click("#shForm .primary")
+    expect(pg.locator("#shelfDlg")).to_be_hidden(); expect(pg.locator("#goList")).to_contain_text("düzeltildi")
+    # sahte servis her aramaya aynı ürünleri döndürür: düzeltme o ürünü içeren her satıra yansır
+    qty = pg.evaluate("[...buys].filter(([, b]) => b?.o.orig).reduce((n, [r]) => n + r.item.qty, 0)"); assert qty >= 1
+    assert _tl(pg.inner_text(".hero .big")) == pytest.approx(before + 7.5 * qty, abs=0.011)
+    pg.reload(); assert _tl(pg.inner_text(".hero .big")) == pytest.approx(before + 7.5 * qty, abs=0.011)
+    pg.click(".go-btn"); pg.click('.go-pr:has-text("düzeltildi")'); pg.click("#shUndo"); pg.click("#goX")
+    assert _tl(pg.inner_text(".hero .big")) == pytest.approx(before, abs=0.011)
+
+
+def test_season_label_and_check_mode(page, base_url):
+    pg = page
+    _basket(pg, base_url, "?kontrol=1")
+    pg.locator("#results").scroll_into_view_if_needed()
+    expect(pg.locator("#results .sea:visible").first).to_have_text(re.compile("Ucuz dönem|Normal fiyat|Pahalı dönem"), timeout=8000)
+    assert pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('ucuzsepet.hist.v1'))).length") >= 1
+    pg.evaluate("() => { navigator.share = async (d) => { window.sent = d.text; }; }")
+    pg.click(".go-btn"); pg.click(".go-it >> nth=0"); pg.click("#goCheck")
+    assert "Aynı 1, farklı 0" in pg.evaluate("window.sent")
